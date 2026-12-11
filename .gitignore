@@ -1,0 +1,48 @@
+# Environment & Secrets (NEVER commit real keys)
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+
+# Keep example templates tracked
+!.env.example
+!frontend/.env.example
+!backend/.env.example
+
+# Python / Backend
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+build/
+
+# Node / Next.js Frontend
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/build/
+frontend/coverage/
+*.tsbuildinfo
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ML large raw datasets (manifests/scripts tracked; raw bulky files ignored if needed)
+backend/ml_training/datasets/**/*.csv
+backend/ml_training/datasets/**/*.parquet
+backend/ml_training/datasets/**/*.xlsx
+!backend/ml_training/datasets/.gitkeep
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

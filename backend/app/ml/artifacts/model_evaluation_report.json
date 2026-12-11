@@ -1,0 +1,177 @@
+{
+  "trained_at_utc": "2026-12-08T12:24:53.733585+00:00",
+  "models": [
+    {
+      "task_type": "fungal_risk",
+      "model_name": "fungal_microclimate_classifier",
+      "version": "1.0.0",
+      "algorithm": "logistic_regression",
+      "dataset": {
+        "name": "USDA ADC 28264451 Stored Wheat Microclimate",
+        "version": "v1",
+        "doi": "10.15482/USDA.ADC/28264451.v1",
+        "raw_rows": 1253,
+        "deduplicated_rows": 1250,
+        "independent_groups": 20,
+        "train_rows": 940,
+        "test_rows": 310,
+        "split_strategy": "GroupShuffleSplit by (treatment, rep) + 5-fold GroupKFold CV"
+      },
+      "feature_names": [
+        "temp",
+        "rh",
+        "tempsd",
+        "rhsd",
+        "period_idx"
+      ],
+      "cv_comparison": {
+        "logistic_regression": {
+          "cv_roc_auc": 0.8757,
+          "cv_f1": 0.7218
+        },
+        "random_forest": {
+          "cv_roc_auc": 0.7344,
+          "cv_f1": 0.6806
+        },
+        "gradient_boosting": {
+          "cv_roc_auc": 0.6872,
+          "cv_f1": 0.6139
+        }
+      },
+      "test_metrics": {
+        "accuracy": 0.9742,
+        "precision": 0.8857,
+        "recall": 1.0,
+        "f1_score": 0.9394,
+        "roc_auc": 0.9992,
+        "confusion_matrix": [
+          [
+            240,
+            8
+          ],
+          [
+            0,
+            62
+          ]
+        ],
+        "support": 310,
+        "positive_rate": 0.2
+      },
+      "artifact_path": "fungal_risk_model_v1.joblib"
+    },
+    {
+      "task_type": "pest_risk",
+      "model_name": "pest_environmental_risk_classifier",
+      "version": "1.0.0",
+      "algorithm": "random_forest",
+      "dataset": {
+        "name": "USDA ADC 31048804 Grain Silo Aeration & Rice Weevil",
+        "version": "v1",
+        "doi": "10.15482/USDA.ADC/31048804.v1",
+        "total_rows": 29800,
+        "train_rows": 16758,
+        "val_rows": 2238,
+        "test_rows": 10804,
+        "split_strategy": "Temporal (test >= 2021) + Spatial holdout (unseen site SA_Nejran)"
+      },
+      "feature_names": [
+        "grain_temp_c",
+        "temp_rolling_7d",
+        "temp_delta",
+        "exposure_days"
+      ],
+      "val_comparison": {
+        "logistic_regression": {
+          "val_roc_auc": 0.7361,
+          "val_f1": 0.698
+        },
+        "hist_gradient_boosting": {
+          "val_roc_auc": 0.9005,
+          "val_f1": 0.8245
+        },
+        "random_forest": {
+          "val_roc_auc": 0.9014,
+          "val_f1": 0.8251
+        }
+      },
+      "test_metrics": {
+        "accuracy": 0.6701,
+        "precision": 0.5241,
+        "recall": 0.9454,
+        "f1_score": 0.6744,
+        "roc_auc": 0.7904,
+        "confusion_matrix": [
+          [
+            3549,
+            3351
+          ],
+          [
+            213,
+            3691
+          ]
+        ],
+        "support": 10804,
+        "positive_rate": 0.3613
+      },
+      "artifact_path": "pest_risk_model_v1.joblib"
+    },
+    {
+      "task_type": "forecasting",
+      "model_name": "grain_temp_short_horizon_forecaster",
+      "version": "1.0.0",
+      "algorithm": "ridge",
+      "dataset": {
+        "name": "USDA ADC 31048804 Grain Silo Aeration & Rice Weevil",
+        "version": "v1",
+        "doi": "10.15482/USDA.ADC/31048804.v1",
+        "train_rows": 18894,
+        "test_rows": 10746,
+        "split_strategy": "Temporal (test >= 2021) + Spatial holdout (SA_Nejran)"
+      },
+      "feature_names": [
+        "grain_temp_c",
+        "temp_rolling_7d",
+        "temp_delta",
+        "exposure_days"
+      ],
+      "test_metrics": {
+        "mae_c": 0.565,
+        "rmse_c": 0.9539
+      },
+      "candidate_comparison": {
+        "ridge": {
+          "mae_c": 0.565,
+          "rmse_c": 0.9539
+        },
+        "hist_gradient_boosting_reg": {
+          "mae_c": 0.6421,
+          "rmse_c": 0.9311
+        }
+      },
+      "artifact_path": "temp_forecast_model_v1.joblib"
+    },
+    {
+      "task_type": "anomaly_detection",
+      "model_name": "multivariate_environmental_anomaly_detector",
+      "version": "1.0.0",
+      "algorithm": "isolation_forest",
+      "dataset": {
+        "name": "USDA ADC 28264451 CTRL baseline + safe storage envelope",
+        "version": "v1",
+        "fit_rows": 252,
+        "normal_val_rows": 64
+      },
+      "feature_names": [
+        "temperature_c",
+        "relative_humidity_pct",
+        "grain_moisture_pct",
+        "co2_ppm"
+      ],
+      "test_metrics": {
+        "normal_false_alarm_rate": 0.0156,
+        "stressed_detection_rate_proxy": 0.9968
+      },
+      "artifact_path": "anomaly_detector_v1.joblib"
+    }
+  ]
+}

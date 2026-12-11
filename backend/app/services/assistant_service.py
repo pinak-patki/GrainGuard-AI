@@ -1,0 +1,283 @@
+"""RBAC-grounded AI Assistant service (Module 11).
+
+Retrieves ONLY authorized storage, batch, reading (with simulated vs manual provenance),
+ML risk assessment, alert, and recommendation context from the backend database, then calls
+the configured LLM server-side without ever exposing API keys to the frontend.
+"""
+
+from datetime import datetime, timedelta, timezone
+import json
+import logging
+from typing import Any, Dict, List
+
+import httpx
+from fastapi import HTTPException
+
+from app.core.config import Settings, get_settings
+from app.core.security import AuthenticatedUser
+from app.core.supabase_client import SupabaseClientError, SupabaseRestClient
+from app.schemas.assistant import (
+    AssistantChatRequest,
+    AssistantChatResponse,
+    AssistantSourceSummary,
+)
+from app.services.access_control import (
+    get_authorized_batch,
+    get_authorized_storage_unit,
+    list_authorized_storage_units,
+)
+
+logger = logging.getLogger(__name__)
+
+SYSTEM_PROMPT = """You are GrainGuard AI Assistant, an expert grain storage decision-support assistant.
+Follow these strict rules without exception:
+1. Base all factual claims about the user's silos, grain batches, readings, alerts, and ML risk assessments ONLY on the authorized JSON context provided below.
+2. NEVER invent sensor numbers, alerts, dates, or probabilities not present in the context.
+3. ALWAYS clearly distinguish 'simulated' (synthetic test data) from 'manual' or 'iot' measurements whenever citing readings or alerts.
+4. NEVER claim that environmental readings or ML scores prove actual fungal contamination or pest infestation; frame them strictly as environmental risk indicators requiring physical verification.
+5. Keep answers concise, practical, and directly helpful for farmers or warehouse administrators."""
+
+
+async def _gather_authorized_context(
+    user: AuthenticatedUser,
+    db: SupabaseRestClient,
+    req: AssistantChatRequest,
+) -> tuple[Dict[str, Any], AssistantSourceSummary]:
+    units = await list_authorized_storage_units(user, db, include_archived=False)
+    if req.storage_unit_id:
+        target_unit = await get_authorized_storage_unit(req.storage_unit_id, user, db)
+        units = [target_unit]
+
+    if req.batch_id:
+        target_batch, target_unit = await get_authorized_batch(req.batch_id, user, db)
+        units = [target_unit]
+        batches = [target_batch]
+    elif units:
+        unit_ids_csv = ",".join(u["id"] for u in units)
+        batches = await db.select(
+            "grain_batches",
+            columns="id,storage_unit_id,batch_code,grain_type,quantity_kg,storage_date,initial_moisture_pct,status",
+            filters={"storage_unit_id": f"in.({unit_ids_csv})", "status": "neq.archived"},
+        )
+    else:
+        batches = []
+
+    if not units:
+        summary = AssistantSourceSummary(
+            authorized_units=0,
+            authorized_batches=0,
+            recent_readings_used=0,
+            simulated_readings_in_context=0,
+            manual_readings_in_context=0,
+            open_alerts_in_context=0,
+            assessments_in_context=0,
+        )
+        return {"user_role": user.role, "storage_units": [], "batches": []}, summary
+
+    unit_ids_csv = ",".join(u["id"] for u in units)
+    seven_days_ago = (datetime.now(timezone.utc) - timedelta(days=7)).isoformat()
+
+    r_filters: Dict[str, str] = {"storage_unit_id": f"in.({unit_ids_csv})"}
+    if req.batch_id:
+        r_filters["batch_id"] = f"eq.{req.batch_id}"
+
+    readings = await db.select(
+        "sensor_readings",
+        columns="storage_unit_id,batch_id,source,temperature_c,relative_humidity_pct,grain_moisture_pct,co2_ppm,oxygen_pct,recorded_at",
+        filters=r_filters,
+        order="recorded_at.desc",
+        limit=40,
+    )
+    recent_readings = [
+        r for r in readings if str(r.get("recorded_at", "")) >= seven_days_ago
+    ] or readings[:15]
+
+    assessments = await db.select(
+        "risk_assessments",
+        columns="storage_unit_id,batch_id,model_version,fungal_risk_level,fungal_risk_score,pest_risk_level,pest_risk_score,anomaly_detected,contributing_factors_json,assessed_at",
+        filters=r_filters,
+        order="assessed_at.desc",
+        limit=12,
+    )
+
+    alerts = await db.select(
+        "alerts",
+        columns="storage_unit_id,batch_id,severity,title,message,source,status,created_at",
+        filters={**r_filters, "status": "neq.resolved"},
+        order="created_at.desc",
+        limit=15,
+    )
+
+    recs = await db.select(
+        "recommendations",
+        columns="batch_id,priority,action_title,rationale,created_at",
+        filters=r_filters,
+        order="created_at.desc",
+        limit=10,
+    )
+
+    sim_count = sum(1 for r in recent_readings if r.get("source") == "simulated")
+    man_count = sum(1 for r in recent_readings if r.get("source") == "manual")
+
+    context = {
+        "user_role": user.role,
+        "storage_units": [
+            {
+                "id": u["id"],
+                "name": u["name"],
+                "storage_type": u["storage_type"],
+                "is_hermetic": u.get("is_hermetic", True),
+                "location": u.get("location", ""),
+            }
+            for u in units
+        ],
+        "grain_batches": batches,
+        "recent_readings_last_7d": recent_readings[:25],
+        "latest_ml_assessments": assessments,
+        "open_alerts": alerts,
+        "recent_recommendations": recs,
+    }
+    summary = AssistantSourceSummary(
+        authorized_units=len(units),
+        authorized_batches=len(batches),
+        recent_readings_used=len(recent_readings),
+        simulated_readings_in_context=sim_count,
+        manual_readings_in_context=man_count,
+        open_alerts_in_context=len(alerts),
+        assessments_in_context=len(assessments),
+    )
+    return context, summary
+
+
+async def call_llm_provider(
+    *,
+    settings: Settings,
+    question: str,
+    context: Dict[str, Any],
+    history: List[Dict[str, str]],
+) -> tuple[str, str, str, bool]:
+    """Call configured server-side LLM API (Gemini, Groq, or OpenAI)."""
+    provider = settings.llm_provider.strip().lower() or "gemini"
+    api_key = settings.llm_api_key.strip()
+
+    # Guard against common .env mismatch when pasting a Groq/OpenAI key with default provider
+    if api_key.startswith("gsk_") and provider == "gemini":
+        provider = "groq"
+    elif api_key.startswith("AIza") and provider != "gemini":
+        provider = "gemini"
+
+    default_models = {
+        "gemini": "gemini-2.5-flash",
+        "groq": "openai/gpt-oss-120b",
+        "openai": "gpt-4o-mini",
+    }
+    model = settings.llm_model.strip() or default_models.get(provider, "gemini-2.5-flash")
+
+    if not api_key:
+        # Honest fallback when user hasn't pasted LLM_API_KEY in backend/.env yet
+        ctx_units = len(context.get("storage_units", []))
+        ctx_batches = len(context.get("grain_batches", []))
+        ctx_alerts = context.get("open_alerts", [])
+        ctx_assess = context.get("latest_ml_assessments", [])
+        latest_line = ""
+        if ctx_assess:
+            top = ctx_assess[0]
+            latest_line = (
+                f" Latest ML assessment ({top.get('model_version')}): "
+                f"Fungal={top.get('fungal_risk_level')}, Pest={top.get('pest_risk_level')}, "
+                f"Anomaly={top.get('anomaly_detected')}."
+            )
+        answer = (
+            f"LLM_API_KEY is not configured in backend/.env yet, so no external LLM call was made. "
+            f"From your authorized database records: you have {ctx_units} active storage unit(s), "
+            f"{ctx_batches} grain batch(es), and {len(ctx_alerts)} open alert(s).{latest_line} "
+            f"Add a free Google Gemini API key to LLM_API_KEY in backend/.env to enable conversational explanations."
+        )
+        return answer, provider, model, False
+
+    context_blob = json.dumps(context, default=str)
+    full_user_prompt = (
+        f"Authorized GrainGuard Context (JSON):\n{context_blob}\n\n"
+        f"User Question: {question}"
+    )
+
+    async with httpx.AsyncClient(timeout=30.0) as client:
+        if provider == "gemini":
+            url = (
+                f"https://generativelanguage.googleapis.com/v1beta/models/"
+                f"{model}:generateContent?key={api_key}"
+            )
+            contents = []
+            for msg in history[-6:]:
+                role = "model" if msg["role"] == "assistant" else "user"
+                contents.append({"role": role, "parts": [{"text": msg["content"]}]})
+            contents.append({"role": "user", "parts": [{"text": full_user_prompt}]})
+            resp = await client.post(
+                url,
+                json={
+                    "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
+                    "contents": contents,
+                    "generationConfig": {"temperature": 0.2, "maxOutputTokens": 700},
+                },
+            )
+            if resp.status_code >= 400:
+                raise HTTPException(status_code=502, detail=f"Gemini API error: {resp.text}")
+            data = resp.json()
+            text = (
+                data.get("candidates", [{}])[0]
+                .get("content", {})
+                .get("parts", [{}])[0]
+                .get("text", "")
+            )
+            return text or "No response text returned by Gemini.", provider, model, True
+
+        # OpenAI / Groq compatible chat completions
+        endpoint = (
+            "https://api.groq.com/openai/v1/chat/completions"
+            if provider == "groq"
+            else "https://api.openai.com/v1/chat/completions"
+        )
+        messages = [{"role": "system", "content": SYSTEM_PROMPT}]
+        for msg in history[-6:]:
+            messages.append({"role": msg["role"], "content": msg["content"]})
+        messages.append({"role": "user", "content": full_user_prompt})
+
+        resp = await client.post(
+            endpoint,
+            headers={"Authorization": f"Bearer {api_key}"},
+            json={"model": model, "messages": messages, "temperature": 0.2, "max_tokens": 700},
+        )
+        if resp.status_code >= 400:
+            raise HTTPException(status_code=502, detail=f"{provider} API error: {resp.text}")
+        data = resp.json()
+        text = data.get("choices", [{}])[0].get("message", {}).get("content", "")
+        return text or f"No response text returned by {provider}.", provider, model, True
+
+
+async def chat_with_assistant(
+    req: AssistantChatRequest,
+    user: AuthenticatedUser,
+    db: SupabaseRestClient,
+    settings: Settings | None = None,
+) -> AssistantChatResponse:
+    cfg = settings or get_settings()
+    try:
+        context, summary = await _gather_authorized_context(user, db, req)
+    except SupabaseClientError as exc:
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+
+    history = [{"role": m.role, "content": m.content} for m in req.history]
+    answer, provider, model, configured = await call_llm_provider(
+        settings=cfg,
+        question=req.question,
+        context=context,
+        history=history,
+    )
+    return AssistantChatResponse(
+        answer=answer,
+        provider=provider,
+        model=model,
+        llm_configured=configured,
+        context_summary=summary,
+        generated_at=datetime.now(timezone.utc),
+    )
