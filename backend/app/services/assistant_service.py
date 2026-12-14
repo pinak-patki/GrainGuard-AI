@@ -5,6 +5,7 @@ ML risk assessment, alert, and recommendation context from the backend database,
 the configured LLM server-side without ever exposing API keys to the frontend.
 """
 
+import asyncio
 from datetime import datetime, timedelta, timezone
 import json
 import logging
@@ -81,40 +82,39 @@ async def _gather_authorized_context(
     if req.batch_id:
         r_filters["batch_id"] = f"eq.{req.batch_id}"
 
-    readings = await db.select(
-        "sensor_readings",
-        columns="storage_unit_id,batch_id,source,temperature_c,relative_humidity_pct,grain_moisture_pct,co2_ppm,oxygen_pct,recorded_at",
-        filters=r_filters,
-        order="recorded_at.desc",
-        limit=40,
+    readings, assessments, alerts, recs = await asyncio.gather(
+        db.select(
+            "sensor_readings",
+            columns="storage_unit_id,batch_id,source,temperature_c,relative_humidity_pct,grain_moisture_pct,co2_ppm,oxygen_pct,recorded_at",
+            filters=r_filters,
+            order="recorded_at.desc",
+            limit=40,
+        ),
+        db.select(
+            "risk_assessments",
+            columns="storage_unit_id,batch_id,model_version,fungal_risk_level,fungal_risk_score,pest_risk_level,pest_risk_score,anomaly_detected,contributing_factors_json,assessed_at",
+            filters=r_filters,
+            order="assessed_at.desc",
+            limit=12,
+        ),
+        db.select(
+            "alerts",
+            columns="storage_unit_id,batch_id,severity,title,message,source,status,created_at",
+            filters={**r_filters, "status": "neq.resolved"},
+            order="created_at.desc",
+            limit=15,
+        ),
+        db.select(
+            "recommendations",
+            columns="batch_id,priority,action_title,rationale,created_at",
+            filters=r_filters,
+            order="created_at.desc",
+            limit=10,
+        ),
     )
     recent_readings = [
         r for r in readings if str(r.get("recorded_at", "")) >= seven_days_ago
     ] or readings[:15]
-
-    assessments = await db.select(
-        "risk_assessments",
-        columns="storage_unit_id,batch_id,model_version,fungal_risk_level,fungal_risk_score,pest_risk_level,pest_risk_score,anomaly_detected,contributing_factors_json,assessed_at",
-        filters=r_filters,
-        order="assessed_at.desc",
-        limit=12,
-    )
-
-    alerts = await db.select(
-        "alerts",
-        columns="storage_unit_id,batch_id,severity,title,message,source,status,created_at",
-        filters={**r_filters, "status": "neq.resolved"},
-        order="created_at.desc",
-        limit=15,
-    )
-
-    recs = await db.select(
-        "recommendations",
-        columns="batch_id,priority,action_title,rationale,created_at",
-        filters=r_filters,
-        order="created_at.desc",
-        limit=10,
-    )
 
     sim_count = sum(1 for r in recent_readings if r.get("source") == "simulated")
     man_count = sum(1 for r in recent_readings if r.get("source") == "manual")

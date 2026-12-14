@@ -10,6 +10,7 @@ from app.api.v1.auth import router as auth_router
 from app.api.v1.dashboard import router as dashboard_router
 from app.api.v1.grain_batches import router as batches_router
 from app.api.v1.health import router as health_router
+from app.api.v1.org import router as org_router
 from app.api.v1.readings import router as readings_router
 from app.api.v1.recommendations import router as recommendations_router
 from app.api.v1.risk_assessments import router as risk_router
@@ -29,4 +30,5 @@ api_v1_router.include_router(alerts_router)
 api_v1_router.include_router(recommendations_router)
 api_v1_router.include_router(analytics_router)
 api_v1_router.include_router(assistant_router)
+api_v1_router.include_router(org_router)
 api_v1_router.include_router(admin_router)

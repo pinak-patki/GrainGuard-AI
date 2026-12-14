@@ -1,5 +1,6 @@
 """Service layer orchestrating ML risk assessment persistence and queries."""
 
+import asyncio
 from datetime import datetime, timezone
 import logging
 import time
@@ -20,6 +21,41 @@ logger = logging.getLogger(__name__)
 _THRESHOLD_CACHE_TTL_SEC = 60.0
 _THRESHOLD_CACHE_EXPIRES = 0.0
 _THRESHOLD_CACHE_BY_GRAIN: Dict[str, Dict[str, Any]] = {}
+
+_PRIMARY_MODEL_ID_CACHE: Optional[str] = None
+_PRIMARY_MODEL_ID_EXPIRES = 0.0
+
+
+async def _get_primary_deployed_model_id(db: SupabaseRestClient) -> Optional[str]:
+    """Resolve the active deployed fungal/ensemble model_registry ID (best-effort)."""
+    global _PRIMARY_MODEL_ID_CACHE, _PRIMARY_MODEL_ID_EXPIRES
+    use_cache = type(db) is SupabaseRestClient and db.base_url.startswith("http")
+    now = time.monotonic()
+    if use_cache and now < _PRIMARY_MODEL_ID_EXPIRES:
+        return _PRIMARY_MODEL_ID_CACHE
+
+    try:
+        rows = await db.select(
+            "model_registry",
+            columns="id,task_type",
+            filters={"deployment_status": "eq.deployed"},
+            limit=10,
+        )
+    except Exception:
+        return None
+
+    model_id: Optional[str] = None
+    for row in rows:
+        if row.get("task_type") == "fungal_risk":
+            model_id = row.get("id")
+            break
+    if not model_id and rows:
+        model_id = rows[0].get("id")
+
+    if use_cache and model_id:
+        _PRIMARY_MODEL_ID_CACHE = model_id
+        _PRIMARY_MODEL_ID_EXPIRES = now + 60.0
+    return model_id
 
 
 def invalidate_threshold_cache() -> None:
@@ -95,11 +131,12 @@ async def assess_reading_and_persist(
     )
 
     now_iso = datetime.now(timezone.utc).isoformat()
+    primary_model_id = await _get_primary_deployed_model_id(db)
     assessment_payload = {
         "storage_unit_id": unit["id"],
         "batch_id": batch["id"],
         "reading_id": reading["id"],
-        "model_id": None,
+        "model_id": primary_model_id,
         "assessment_method": result["assessment_method"],
         "model_version": result["model_version"],
         "fungal_risk_level": result["fungal_risk_level"],
@@ -186,26 +223,26 @@ async def list_risk_assessments(
     reading_ids = ",".join({r["reading_id"] for r in rows})
     assessment_ids = ",".join(r["id"] for r in rows)
 
-    batches = await db.select(
-        "grain_batches",
-        columns="id,batch_code,grain_type",
-        filters={"id": f"in.({batch_ids})"},
+    batches, readings, anomalies = await asyncio.gather(
+        db.select(
+            "grain_batches",
+            columns="id,batch_code,grain_type",
+            filters={"id": f"in.({batch_ids})"},
+        ),
+        db.select(
+            "sensor_readings",
+            columns="id,source,temperature_c,relative_humidity_pct,grain_moisture_pct,co2_ppm,oxygen_pct,recorded_at",
+            filters={"id": f"in.({reading_ids})"},
+        ),
+        db.select(
+            "anomaly_records",
+            columns="*",
+            filters={"assessment_id": f"in.({assessment_ids})"},
+            order="detected_at.desc",
+        ),
     )
     batch_map = {b["id"]: b for b in batches}
-
-    readings = await db.select(
-        "sensor_readings",
-        columns="id,source,temperature_c,relative_humidity_pct,grain_moisture_pct,co2_ppm,oxygen_pct,recorded_at",
-        filters={"id": f"in.({reading_ids})"},
-    )
     reading_map = {r["id"]: r for r in readings}
-
-    anomalies = await db.select(
-        "anomaly_records",
-        columns="*",
-        filters={"assessment_id": f"in.({assessment_ids})"},
-        order="detected_at.desc",
-    )
     anom_by_assessment: Dict[str, List[AnomalyRecordResponse]] = {}
     for a in anomalies:
         aid = a.get("assessment_id")

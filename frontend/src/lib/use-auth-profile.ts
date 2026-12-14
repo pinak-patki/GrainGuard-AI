@@ -2,7 +2,7 @@
 
 import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import { fetchMyProfile, invalidateQueryCache } from "@/lib/api-client";
+import { ApiError, fetchMyProfile, invalidateQueryCache } from "@/lib/api-client";
 import type { UserProfile } from "@/types/auth";
 
 export interface AuthState {
@@ -95,13 +95,36 @@ function useAuthProfileInternal(enabled = true): AuthState {
         return;
       }
 
-      const userProfile = await fetchMyProfile(session.access_token);
-      cachedToken = session.access_token;
+      let activeToken = session.access_token;
+      if (!isJwtFresh(activeToken, 15)) {
+        const { data: refreshed } = await supabase.auth.refreshSession();
+        if (refreshed.session?.access_token) {
+          activeToken = refreshed.session.access_token;
+        }
+      }
+
+      const userProfile = await fetchMyProfile(activeToken);
+      cachedToken = activeToken;
       cachedProfile = userProfile;
       cachedAtMs = Date.now();
-      setAccessToken(session.access_token);
+      setAccessToken(activeToken);
       setProfile(userProfile);
     } catch (err) {
+      if (err instanceof ApiError && err.status === 401) {
+        clearAuthProfileCache();
+        try {
+          const supabase = createClient();
+          await supabase.auth.signOut({ scope: "local" });
+        } catch {
+          // Ignore local sign-out failure
+        }
+        setProfile(null);
+        setAccessToken(null);
+        if (typeof window !== "undefined" && !window.location.pathname.startsWith("/login")) {
+          window.location.replace("/login");
+        }
+        return;
+      }
       setError(err instanceof Error ? err.message : "Failed to load profile");
       setProfile(null);
     } finally {

@@ -537,26 +537,137 @@ export function sendAssistantMessage(
   );
 }
 
+// --- Organization Management APIs (Warehouse Admin & Platform Admin) ---
+
+export function fetchOrgUsers(
+  accessToken: string,
+  params: {
+    organizationId?: string;
+    search?: string;
+    role?: string;
+    isActive?: boolean;
+  } = {}
+): Promise<{
+  organization: Record<string, unknown>;
+  users: Record<string, unknown>[];
+  total: number;
+}> {
+  const q = new URLSearchParams();
+  if (params.organizationId) q.set("organization_id", params.organizationId);
+  if (params.search) q.set("search", params.search);
+  if (params.role) q.set("role", params.role);
+  if (params.isActive !== undefined) q.set("is_active", String(params.isActive));
+  const qs = q.toString();
+  return apiFetch(`/api/v1/org/users${qs ? `?${qs}` : ""}`, {}, accessToken);
+}
+
+export function createOrgMember(
+  accessToken: string,
+  payload: {
+    full_name: string;
+    email: string;
+    password: string;
+    organization_id?: string;
+  }
+): Promise<Record<string, unknown>> {
+  return apiFetch(
+    "/api/v1/org/users",
+    { method: "POST", body: JSON.stringify(payload) },
+    accessToken
+  );
+}
+
+export function updateOrgMember(
+  accessToken: string,
+  userId: string,
+  payload: { role?: string; is_active?: boolean }
+): Promise<Record<string, unknown>> {
+  return apiFetch(
+    `/api/v1/org/users/${userId}`,
+    { method: "PATCH", body: JSON.stringify(payload) },
+    accessToken
+  );
+}
+
 // --- Platform Admin APIs ---
 
 export function fetchAdminOverview(
   accessToken: string
-): Promise<Record<string, number | string>> {
+): Promise<Record<string, unknown>> {
   return apiFetch("/api/v1/admin/overview", {}, accessToken);
+}
+
+export function fetchAdminOrganizations(
+  accessToken: string,
+  params: { search?: string; isActive?: boolean } = {}
+): Promise<Record<string, unknown>[]> {
+  const q = new URLSearchParams();
+  if (params.search) q.set("search", params.search);
+  if (params.isActive !== undefined) q.set("is_active", String(params.isActive));
+  const qs = q.toString();
+  return apiFetch(`/api/v1/admin/organizations${qs ? `?${qs}` : ""}`, {}, accessToken);
+}
+
+export function createAdminOrganization(
+  accessToken: string,
+  payload: { name: string; region?: string; contact_email: string }
+): Promise<Record<string, unknown>> {
+  return apiFetch(
+    "/api/v1/admin/organizations",
+    { method: "POST", body: JSON.stringify(payload) },
+    accessToken
+  );
+}
+
+export function updateAdminOrganization(
+  accessToken: string,
+  organizationId: string,
+  payload: { name?: string; region?: string; contact_email?: string; is_active?: boolean }
+): Promise<Record<string, unknown>> {
+  return apiFetch(
+    `/api/v1/admin/organizations/${organizationId}`,
+    { method: "PATCH", body: JSON.stringify(payload) },
+    accessToken
+  );
+}
+
+export function fetchAdminOrganizationDetail(
+  accessToken: string,
+  organizationId: string
+): Promise<{
+  organization: Record<string, unknown>;
+  users: Record<string, unknown>[];
+  storage_units: Record<string, unknown>[];
+  grain_batches: Record<string, unknown>[];
+  recent_alerts: Record<string, unknown>[];
+  recent_activity: Record<string, unknown>[];
+}> {
+  return apiFetch(`/api/v1/admin/organizations/${organizationId}`, {}, accessToken);
 }
 
 export function fetchAdminUsers(
   accessToken: string,
-  search?: string
+  searchOrParams?:
+    | string
+    | { search?: string; role?: string; isActive?: boolean; organizationId?: string }
 ): Promise<Record<string, unknown>[]> {
-  const qs = search ? `?search=${encodeURIComponent(search)}` : "";
-  return apiFetch(`/api/v1/admin/users${qs}`, {}, accessToken);
+  const q = new URLSearchParams();
+  if (typeof searchOrParams === "string") {
+    if (searchOrParams) q.set("search", searchOrParams);
+  } else if (searchOrParams) {
+    if (searchOrParams.search) q.set("search", searchOrParams.search);
+    if (searchOrParams.role) q.set("role", searchOrParams.role);
+    if (searchOrParams.isActive !== undefined) q.set("is_active", String(searchOrParams.isActive));
+    if (searchOrParams.organizationId) q.set("organization_id", searchOrParams.organizationId);
+  }
+  const qs = q.toString();
+  return apiFetch(`/api/v1/admin/users${qs ? `?${qs}` : ""}`, {}, accessToken);
 }
 
 export function updateAdminUser(
   accessToken: string,
   userId: string,
-  payload: { role?: string; is_active?: boolean }
+  payload: { role?: string; is_active?: boolean; organization_id?: string }
 ): Promise<Record<string, unknown>> {
   return apiFetch(
     `/api/v1/admin/users/${userId}`,
@@ -566,9 +677,25 @@ export function updateAdminUser(
 }
 
 export function fetchAdminStorage(
-  accessToken: string
+  accessToken: string,
+  params: {
+    organizationId?: string;
+    storageType?: string;
+    status?: string;
+    riskLevel?: string;
+    limit?: number;
+    offset?: number;
+  } = {}
 ): Promise<Record<string, unknown>[]> {
-  return apiFetch("/api/v1/admin/storage-units", {}, accessToken);
+  const q = new URLSearchParams();
+  if (params.organizationId) q.set("organization_id", params.organizationId);
+  if (params.storageType) q.set("storage_type", params.storageType);
+  if (params.status) q.set("status", params.status);
+  if (params.riskLevel) q.set("risk_level", params.riskLevel);
+  if (params.limit !== undefined) q.set("limit", String(params.limit));
+  if (params.offset !== undefined) q.set("offset", String(params.offset));
+  const qs = q.toString();
+  return apiFetch(`/api/v1/admin/storage-units${qs ? `?${qs}` : ""}`, {}, accessToken);
 }
 
 export function fetchAdminSimulator(
@@ -601,9 +728,27 @@ export function stopAdminSimSession(
 }
 
 export function fetchAdminAlerts(
-  accessToken: string
+  accessToken: string,
+  params: {
+    organizationId?: string;
+    severity?: string;
+    status?: string;
+    startDate?: string;
+    endDate?: string;
+    limit?: number;
+    offset?: number;
+  } = {}
 ): Promise<Record<string, unknown>[]> {
-  return apiFetch("/api/v1/admin/alerts", {}, accessToken);
+  const q = new URLSearchParams();
+  if (params.organizationId) q.set("organization_id", params.organizationId);
+  if (params.severity) q.set("severity", params.severity);
+  if (params.status) q.set("status", params.status);
+  if (params.startDate) q.set("start_date", params.startDate);
+  if (params.endDate) q.set("end_date", params.endDate);
+  if (params.limit !== undefined) q.set("limit", String(params.limit));
+  if (params.offset !== undefined) q.set("offset", String(params.offset));
+  const qs = q.toString();
+  return apiFetch(`/api/v1/admin/alerts${qs ? `?${qs}` : ""}`, {}, accessToken);
 }
 
 export function fetchAdminModels(
@@ -629,11 +774,12 @@ export function fetchAdminRiskConfigs(
 export function updateAdminRiskConfig(
   accessToken: string,
   settingKey: string,
-  valueJson: Record<string, unknown>
+  valueJson: Record<string, unknown>,
+  description?: string
 ): Promise<Record<string, unknown>> {
   return apiFetch(
     `/api/v1/admin/risk-configs/${settingKey}`,
-    { method: "PATCH", body: JSON.stringify({ value_json: valueJson }) },
+    { method: "PATCH", body: JSON.stringify({ value_json: valueJson, description }) },
     accessToken
   );
 }
@@ -644,20 +790,61 @@ export function fetchAdminDatasets(
   return apiFetch("/api/v1/admin/datasets", {}, accessToken);
 }
 
+export function registerAdminDataset(
+  accessToken: string,
+  payload: {
+    name: string;
+    version: string;
+    source_name: string;
+    source_url?: string;
+    description?: string;
+    record_count?: number;
+    features_json: string[];
+  }
+): Promise<Record<string, unknown>> {
+  return apiFetch(
+    "/api/v1/admin/datasets",
+    { method: "POST", body: JSON.stringify(payload) },
+    accessToken
+  );
+}
+
 export function validateAdminDataset(
   accessToken: string,
   datasetId: string,
-  status: "validated" | "rejected"
+  status: "validated" | "rejected",
+  validationNotes?: string
 ): Promise<Record<string, unknown>> {
   return apiFetch(
     `/api/v1/admin/datasets/${datasetId}/validate`,
-    { method: "POST", body: JSON.stringify({ validation_status: status }) },
+    {
+      method: "POST",
+      body: JSON.stringify({ validation_status: status, validation_notes: validationNotes }),
+    },
     accessToken
   );
 }
 
 export function fetchAdminAuditLogs(
-  accessToken: string
+  accessToken: string,
+  params: {
+    search?: string;
+    action?: string;
+    actorId?: string;
+    startDate?: string;
+    endDate?: string;
+    limit?: number;
+    offset?: number;
+  } = {}
 ): Promise<Record<string, unknown>[]> {
-  return apiFetch("/api/v1/admin/audit-logs", {}, accessToken);
+  const q = new URLSearchParams();
+  if (params.search) q.set("search", params.search);
+  if (params.action) q.set("action", params.action);
+  if (params.actorId) q.set("actor_id", params.actorId);
+  if (params.startDate) q.set("start_date", params.startDate);
+  if (params.endDate) q.set("end_date", params.endDate);
+  if (params.limit !== undefined) q.set("limit", String(params.limit));
+  if (params.offset !== undefined) q.set("offset", String(params.offset));
+  const qs = q.toString();
+  return apiFetch(`/api/v1/admin/audit-logs${qs ? `?${qs}` : ""}`, {}, accessToken);
 }

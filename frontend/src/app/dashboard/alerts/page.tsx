@@ -16,6 +16,7 @@ import {
   fetchAlertCounts,
   fetchAlerts,
   fetchRecommendations,
+  invalidateQueryCache,
   readCachedQuery,
   transitionAlert,
 } from "@/lib/api-client";
@@ -135,7 +136,11 @@ export default function AlertsAndRecommendationsPage() {
           </div>
           <button
             type="button"
-            onClick={() => void loadData()}
+            onClick={() => {
+              invalidateQueryCache("/api/v1/alerts");
+              invalidateQueryCache("/api/v1/recommendations");
+              void loadData();
+            }}
             className="inline-flex items-center gap-1.5 rounded-lg border border-[#e2e6df] bg-white px-3 py-2 text-xs font-medium hover:bg-[#e9f5ee]"
           >
             <RefreshCw className="h-3.5 w-3.5" />
@@ -173,6 +178,9 @@ export default function AlertsAndRecommendationsPage() {
         <Card title="Alert Queue & History" action={<Bell className="h-4 w-4 text-[#2d6a4f]" />}>
           <div className="mb-4 flex flex-wrap gap-3">
             <select
+              id="alert-status-filter"
+              name="alert_status_filter"
+              aria-label="Filter alerts by status"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as AlertStatus | "all")}
               className="rounded-lg border border-[#e2e6df] bg-[#f7f8f5] px-3 py-1.5 text-xs"
@@ -184,6 +192,9 @@ export default function AlertsAndRecommendationsPage() {
               <option value="resolved">Resolved</option>
             </select>
             <select
+              id="alert-severity-filter"
+              name="alert_severity_filter"
+              aria-label="Filter alerts by severity"
               value={severityFilter}
               onChange={(e) => setSeverityFilter(e.target.value as RiskLevel | "all")}
               className="rounded-lg border border-[#e2e6df] bg-[#f7f8f5] px-3 py-1.5 text-xs"
@@ -195,6 +206,9 @@ export default function AlertsAndRecommendationsPage() {
               <option value="Low">Low</option>
             </select>
             <select
+              id="alert-source-filter"
+              name="alert_source_filter"
+              aria-label="Filter alerts by source"
               value={sourceFilter}
               onChange={(e) => setSourceFilter(e.target.value as ReadingSource | "all")}
               className="rounded-lg border border-[#e2e6df] bg-[#f7f8f5] px-3 py-1.5 text-xs"

@@ -1,32 +1,101 @@
-"""Pydantic schemas for Platform Admin Panel (Module 13)."""
+"""Pydantic schemas for Platform Admin & Organization Management (Module 13)."""
 
-from datetime import datetime
 from typing import Any, Dict, List, Literal, Optional
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from app.schemas.auth import UserRole
+
+
+class ServiceHealthItem(BaseModel):
+    status: Literal["healthy", "degraded", "unavailable", "unknown"]
+    detail: str
+    latency_ms: Optional[float] = None
 
 
 class AdminDashboardOverview(BaseModel):
     total_users: int = 0
     active_users: int = 0
     total_organizations: int = 0
+    active_organizations: int = 0
     total_storage_units: int = 0
     total_grain_batches: int = 0
     total_alerts: int = 0
     unresolved_alerts: int = 0
     critical_unresolved_alerts: int = 0
     running_simulations: int = 0
+    stopped_simulations: int = 0
+    failed_simulations: int = 0
     total_simulations: int = 0
     deployed_models_count: int = 0
     validated_datasets_count: int = 0
-    system_status: str = "healthy"
+    system_status: Literal["healthy", "degraded", "unavailable", "unknown"] = "unknown"
+    checked_at_utc: Optional[str] = None
+    services: Dict[str, ServiceHealthItem] = Field(default_factory=dict)
+
+
+class AdminOrganizationCreate(BaseModel):
+    name: str = Field(..., min_length=2, max_length=160)
+    region: Optional[str] = Field(default=None, max_length=120)
+    contact_email: str = Field(..., min_length=5, max_length=254)
+
+    @field_validator("name")
+    @classmethod
+    def clean_name(cls, v: str) -> str:
+        val = v.strip()
+        if len(val) < 2:
+            raise ValueError("Organization name must be at least 2 characters.")
+        return val
+
+    @field_validator("contact_email")
+    @classmethod
+    def clean_email(cls, v: str) -> str:
+        val = v.strip().lower()
+        if "@" not in val or "." not in val.split("@", 1)[-1]:
+            raise ValueError("Please provide a valid contact email address.")
+        return val
+
+
+class AdminOrganizationUpdate(BaseModel):
+    name: Optional[str] = Field(default=None, min_length=2, max_length=160)
+    region: Optional[str] = Field(default=None, max_length=120)
+    contact_email: Optional[str] = Field(default=None, min_length=5, max_length=254)
+    is_active: Optional[bool] = None
+
+    @field_validator("contact_email")
+    @classmethod
+    def clean_optional_email(cls, v: Optional[str]) -> Optional[str]:
+        if v is None:
+            return None
+        val = v.strip().lower()
+        if "@" not in val or "." not in val.split("@", 1)[-1]:
+            raise ValueError("Please provide a valid contact email address.")
+        return val
 
 
 class AdminUserUpdateRequest(BaseModel):
     role: Optional[UserRole] = None
     is_active: Optional[bool] = None
     organization_id: Optional[str] = None
+
+
+class OrgMemberCreateRequest(BaseModel):
+    full_name: str = Field(..., min_length=2, max_length=120)
+    email: str = Field(..., min_length=5, max_length=254)
+    password: str = Field(..., min_length=8, max_length=128)
+    organization_id: Optional[str] = None
+
+    @field_validator("email")
+    @classmethod
+    def clean_email(cls, v: str) -> str:
+        val = v.strip().lower()
+        if "@" not in val or "." not in val.split("@", 1)[-1]:
+            raise ValueError("Please provide a valid email address.")
+        return val
+
+
+class OrgMemberUpdateRequest(BaseModel):
+    role: Optional[UserRole] = None
+    is_active: Optional[bool] = None
 
 
 class AdminSimulatorConfigUpdate(BaseModel):

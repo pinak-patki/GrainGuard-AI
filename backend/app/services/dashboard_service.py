@@ -42,7 +42,7 @@ async def get_dashboard_summary(
         unit_map = {u["id"]: u for u in units}
         unit_ids = ",".join(unit_map.keys())
 
-        batches, readings, assessments, alerts = await asyncio.gather(
+        batches, readings, assessments, alerts, open_alert_rows = await asyncio.gather(
             db.select(
                 "grain_batches",
                 columns="id,storage_unit_id,batch_code,grain_type,status,created_at",
@@ -69,6 +69,12 @@ async def get_dashboard_summary(
                 filters={"storage_unit_id": f"in.({unit_ids})"},
                 order="created_at.desc",
                 limit=30,
+            ),
+            db.select(
+                "alerts",
+                columns="id",
+                filters={"storage_unit_id": f"in.({unit_ids})", "status": "neq.resolved"},
+                limit=1000,
             ),
         )
         batch_map = {b["id"]: b for b in batches}
@@ -143,7 +149,7 @@ async def get_dashboard_summary(
         )
     trend_points.reverse()
 
-    open_alerts = [a for a in alerts if a.get("status") != "resolved"]
+    open_alerts = open_alert_rows
     recent_alerts = [
         DashboardAlertItem(
             id=a["id"],

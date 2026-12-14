@@ -17,6 +17,7 @@ import {
   fetchDeployedModelsReport,
   fetchGrainBatches,
   fetchRiskAssessments,
+  invalidateQueryCache,
   readCachedQuery,
 } from "@/lib/api-client";
 import { useAuthProfile } from "@/lib/use-auth-profile";
@@ -123,6 +124,9 @@ export default function RiskAssessmentsPage() {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <select
+              id="risk-batch-filter"
+              name="risk_batch_filter"
+              aria-label="Filter risk assessments by grain batch"
               value={selectedBatchId}
               onChange={(e) => setSelectedBatchId(e.target.value)}
               className="rounded-lg border border-[#e2e6df] bg-white px-3 py-2 text-xs"
@@ -151,7 +155,10 @@ export default function RiskAssessmentsPage() {
             )}
             <button
               type="button"
-              onClick={() => void loadData()}
+              onClick={() => {
+                invalidateQueryCache("/api/v1/risk-assessments");
+                void loadData();
+              }}
               className="inline-flex items-center gap-1.5 rounded-lg border border-[#e2e6df] bg-white px-3 py-2 text-xs font-medium hover:bg-[#e9f5ee]"
             >
               <RefreshCw className="h-3.5 w-3.5" />
@@ -181,7 +188,7 @@ export default function RiskAssessmentsPage() {
           <Card title="Loading risk assessments...">
             <p className="text-sm text-[#5b6660]">Fetching latest ML inference records...</p>
           </Card>
-        ) : assessments.length === 0 ? (
+        ) : error && assessments.length === 0 ? null : assessments.length === 0 ? (
           <Card title="No Risk Assessments Yet">
             <p className="text-sm text-[#5b6660]">
               Assessments run automatically whenever a reading is generated or entered in{" "}

@@ -82,9 +82,11 @@ export function getInflightRequest<T>(key: string): Promise<T> | undefined {
 
 export function setInflightRequest<T>(key: string, promise: Promise<T>): void {
   inflightRequests.set(key, promise);
-  promise.finally(() => {
+  const cleanup = () => {
     if (inflightRequests.get(key) === promise) {
       inflightRequests.delete(key);
     }
-  });
+  };
+  // Attach both fulfillment and rejection handlers so cleanup never spawns an unhandled rejection.
+  promise.then(cleanup, cleanup);
 }

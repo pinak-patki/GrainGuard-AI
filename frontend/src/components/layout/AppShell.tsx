@@ -9,6 +9,7 @@ import {
   Bell,
   Bot,
   Boxes,
+  Building2,
   LayoutDashboard,
   Loader2,
   LogOut,
@@ -40,6 +41,12 @@ const NAV_ITEMS: NavItem[] = [
   { label: "Alerts", href: "/dashboard/alerts", icon: Bell },
   { label: "Analytics", href: "/dashboard/analytics", icon: BarChart3 },
   { label: "AI Assistant", href: "/dashboard/assistant", icon: Bot },
+  {
+    label: "Organization",
+    href: "/dashboard/organization",
+    icon: Building2,
+    roles: ["warehouse_admin", "platform_admin"],
+  },
   {
     label: "Platform Admin",
     href: "/admin",
