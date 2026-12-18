@@ -221,56 +221,87 @@ export function AdminAlertsSection({
         action={<AlertTriangle className="h-4 w-4 text-orange-600" />}
       >
         {alerts.length === 0 ? (
-          <p className="text-sm text-[#5b6660]">No alerts found for the current filters.</p>
+          <p className="text-sm text-[#56615b]">No alerts found for the current filters.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-[#e2e6df] text-[#5b6660]">
-                  <th className="py-2 pr-3">Alert Title</th>
-                  <th className="py-2 pr-3">Organization</th>
-                  <th className="py-2 pr-3">Unit / Batch</th>
-                  <th className="py-2 pr-3">Severity</th>
-                  <th className="py-2 pr-3">Source</th>
-                  <th className="py-2 pr-3">Created</th>
-                  <th className="py-2">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#e2e6df]/60">
-                {alerts.map((a) => {
-                  const sev = String(a.severity || "moderate");
-                  const st = String(a.status || "open");
-                  return (
-                    <tr key={String(a.id)}>
-                      <td className="py-2.5 pr-3 font-medium text-[#143326]">
-                        <div>{String(a.title || a.alert_type || "Alert")}</div>
-                        {a.message ? (
-                          <div className="max-w-xs truncate text-[11px] font-normal text-[#5b6660]">
-                            {String(a.message)}
-                          </div>
-                        ) : null}
-                      </td>
-                      <td className="py-2.5 pr-3">{String(a.organization_name || "Independent")}</td>
-                      <td className="py-2.5 pr-3">
-                        <div className="text-[#143326]">{String(a.storage_unit_name || "—")}</div>
-                        <div className="text-[11px] text-[#5b6660]">Batch: {String(a.batch_code || "—")}</div>
-                      </td>
-                      <td className="py-2.5 pr-3">
-                        <StatusBadge label={sev} tone={riskTone(sev)} />
-                      </td>
-                      <td className="py-2.5 pr-3 capitalize">{String(a.source || "—")}</td>
-                      <td className="py-2.5 pr-3 text-[#5b6660]">
-                        {a.created_at ? new Date(String(a.created_at)).toLocaleString() : "—"}
-                      </td>
-                      <td className="py-2.5">
-                        <StatusBadge label={st} tone={riskTone(st)} />
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <>
+            <div className="space-y-3 md:hidden">
+              {alerts.map((a) => {
+                const sev = String(a.severity || "moderate");
+                const st = String(a.status || "open");
+                return (
+                  <div
+                    key={String(a.id)}
+                    className="rounded-xl border border-[#dfe4dc] bg-[#f6f7f3] p-3.5 text-xs space-y-2"
+                  >
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <StatusBadge label={sev} tone={riskTone(sev)} />
+                      <StatusBadge label={st} tone={riskTone(st)} />
+                      <span className="ml-auto text-[11px] tabular-nums text-[#56615b]">
+                        {a.created_at ? new Date(String(a.created_at)).toLocaleDateString() : "—"}
+                      </span>
+                    </div>
+                    <p className="font-semibold text-[#143326]">{String(a.title || a.alert_type || "Alert")}</p>
+                    {a.message ? (
+                      <p className="text-[11px] text-[#56615b]">{String(a.message)}</p>
+                    ) : null}
+                    <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-[#56615b]">
+                      <span>Org: {String(a.organization_name || "Independent")}</span>
+                      <span>Unit: {String(a.storage_unit_name || "—")}</span>
+                      <span>Batch: {String(a.batch_code || "—")}</span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-[#dfe4dc] text-[#56615b]">
+                    <th className="py-2 pr-3">Alert Title</th>
+                    <th className="py-2 pr-3">Organization</th>
+                    <th className="py-2 pr-3">Unit / Batch</th>
+                    <th className="py-2 pr-3">Severity</th>
+                    <th className="py-2 pr-3">Source</th>
+                    <th className="py-2 pr-3">Created</th>
+                    <th className="py-2">Status</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#dfe4dc]/60">
+                  {alerts.map((a) => {
+                    const sev = String(a.severity || "moderate");
+                    const st = String(a.status || "open");
+                    return (
+                      <tr key={String(a.id)}>
+                        <td className="py-2.5 pr-3 font-medium text-[#143326]">
+                          <div>{String(a.title || a.alert_type || "Alert")}</div>
+                          {a.message ? (
+                            <div className="max-w-xs truncate text-[11px] font-normal text-[#56615b]">
+                              {String(a.message)}
+                            </div>
+                          ) : null}
+                        </td>
+                        <td className="py-2.5 pr-3">{String(a.organization_name || "Independent")}</td>
+                        <td className="py-2.5 pr-3">
+                          <div className="text-[#143326]">{String(a.storage_unit_name || "—")}</div>
+                          <div className="text-[11px] text-[#56615b]">Batch: {String(a.batch_code || "—")}</div>
+                        </td>
+                        <td className="py-2.5 pr-3">
+                          <StatusBadge label={sev} tone={riskTone(sev)} />
+                        </td>
+                        <td className="py-2.5 pr-3 capitalize">{String(a.source || "—")}</td>
+                        <td className="py-2.5 pr-3 tabular-nums text-[#56615b]">
+                          {a.created_at ? new Date(String(a.created_at)).toLocaleString() : "—"}
+                        </td>
+                        <td className="py-2.5">
+                          <StatusBadge label={st} tone={riskTone(st)} />
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
         <div className="mt-4 flex items-center justify-between border-t border-[#e2e6df] pt-3">
           <p className="text-xs text-[#5b6660]">
@@ -714,71 +745,116 @@ export function AdminDatasetsSection({
         action={<Database className="h-4 w-4 text-[#2d6a4f]" />}
       >
         {datasets.length === 0 ? (
-          <p className="text-sm text-[#5b6660]">No datasets registered yet.</p>
+          <p className="text-sm text-[#56615b]">No datasets registered yet.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-[#e2e6df] text-[#5b6660]">
-                  <th className="py-2 pr-3">Name & Version</th>
-                  <th className="py-2 pr-3">Source</th>
-                  <th className="py-2 pr-3">Records</th>
-                  <th className="py-2 pr-3">Validation</th>
-                  <th className="py-2 pr-3">Created</th>
-                  <th className="py-2">Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#e2e6df]/60">
-                {datasets.map((d) => {
-                  const st = String(d.validation_status || "pending");
-                  return (
-                    <tr key={String(d.id)}>
-                      <td className="py-2.5 pr-3">
-                        <div className="font-semibold text-[#143326]">
+          <>
+            <div className="space-y-3 md:hidden">
+              {datasets.map((d) => {
+                const st = String(d.validation_status || "pending");
+                return (
+                  <div
+                    key={String(d.id)}
+                    className="rounded-xl border border-[#dfe4dc] bg-[#f6f7f3] p-3.5 text-xs space-y-2.5"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="font-semibold text-[#143326]">
                           {String(d.name)} ({String(d.version || "v1")})
-                        </div>
-                        {d.description ? (
-                          <div className="max-w-xs truncate text-[11px] text-[#5b6660]">
-                            {String(d.description)}
-                          </div>
-                        ) : null}
-                      </td>
-                      <td className="py-2.5 pr-3">{String(d.source_name || "—")}</td>
-                      <td className="py-2.5 pr-3">
+                        </p>
+                        <p className="text-[11px] text-[#56615b]">Source: {String(d.source_name || "—")}</p>
+                      </div>
+                      <StatusBadge label={st} tone={riskTone(st)} />
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] tabular-nums text-[#56615b]">
+                      <span>
+                        Records:{" "}
                         {d.record_count !== null && d.record_count !== undefined
                           ? Number(d.record_count).toLocaleString()
                           : "—"}
-                      </td>
-                      <td className="py-2.5 pr-3">
-                        <StatusBadge label={st} tone={riskTone(st)} />
-                        {d.validation_notes ? (
-                          <div className="mt-0.5 max-w-[180px] truncate text-[10px] text-[#5b6660]">
-                            {String(d.validation_notes)}
-                          </div>
-                        ) : null}
-                      </td>
-                      <td className="py-2.5 pr-3 text-[#5b6660]">
+                      </span>
+                      <span>
                         {d.created_at ? new Date(String(d.created_at)).toLocaleDateString() : "—"}
-                      </td>
-                      <td className="py-2.5">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setValidatingDs(d);
-                            setValidationTargetStatus(st === "validated" ? "rejected" : "validated");
-                            setValidationNotes(String(d.validation_notes || ""));
-                          }}
-                          className="rounded-lg border border-[#e2e6df] px-2.5 py-1 text-[11px] font-semibold text-[#143326] hover:bg-[#f7f8f5]"
-                        >
-                          Review Validation
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setValidatingDs(d);
+                        setValidationTargetStatus(st === "validated" ? "rejected" : "validated");
+                        setValidationNotes(String(d.validation_notes || ""));
+                      }}
+                      className="min-h-[36px] w-full rounded-lg border border-[#dfe4dc] bg-white px-3 py-1.5 text-[11px] font-semibold text-[#143326] hover:bg-[#e7f3ec]"
+                    >
+                      Review Validation
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-[#dfe4dc] text-[#56615b]">
+                    <th className="py-2 pr-3">Name & Version</th>
+                    <th className="py-2 pr-3">Source</th>
+                    <th className="py-2 pr-3">Records</th>
+                    <th className="py-2 pr-3">Validation</th>
+                    <th className="py-2 pr-3">Created</th>
+                    <th className="py-2">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#dfe4dc]/60">
+                  {datasets.map((d) => {
+                    const st = String(d.validation_status || "pending");
+                    return (
+                      <tr key={String(d.id)}>
+                        <td className="py-2.5 pr-3">
+                          <div className="font-semibold text-[#143326]">
+                            {String(d.name)} ({String(d.version || "v1")})
+                          </div>
+                          {d.description ? (
+                            <div className="max-w-xs truncate text-[11px] text-[#56615b]">
+                              {String(d.description)}
+                            </div>
+                          ) : null}
+                        </td>
+                        <td className="py-2.5 pr-3">{String(d.source_name || "—")}</td>
+                        <td className="py-2.5 pr-3 tabular-nums">
+                          {d.record_count !== null && d.record_count !== undefined
+                            ? Number(d.record_count).toLocaleString()
+                            : "—"}
+                        </td>
+                        <td className="py-2.5 pr-3">
+                          <StatusBadge label={st} tone={riskTone(st)} />
+                          {d.validation_notes ? (
+                            <div className="mt-0.5 max-w-[180px] truncate text-[10px] text-[#56615b]">
+                              {String(d.validation_notes)}
+                            </div>
+                          ) : null}
+                        </td>
+                        <td className="py-2.5 pr-3 tabular-nums text-[#56615b]">
+                          {d.created_at ? new Date(String(d.created_at)).toLocaleDateString() : "—"}
+                        </td>
+                        <td className="py-2.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setValidatingDs(d);
+                              setValidationTargetStatus(st === "validated" ? "rejected" : "validated");
+                              setValidationNotes(String(d.validation_notes || ""));
+                            }}
+                            className="rounded-lg border border-[#dfe4dc] px-2.5 py-1 text-[11px] font-semibold text-[#143326] hover:bg-[#f6f7f3]"
+                          >
+                            Review Validation
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </Card>
 
@@ -1325,54 +1401,81 @@ export function AdminAuditLogsSection({
         action={<FileText className="h-4 w-4 text-[#2d6a4f]" />}
       >
         {logs.length === 0 ? (
-          <p className="text-sm text-[#5b6660]">No audit log entries match your criteria.</p>
+          <p className="text-sm text-[#56615b]">No audit log entries match your criteria.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-[#e2e6df] text-[#5b6660]">
-                  <th className="py-2 pr-3">Timestamp</th>
-                  <th className="py-2 pr-3">Actor</th>
-                  <th className="py-2 pr-3">Action</th>
-                  <th className="py-2 pr-3">Target Entity</th>
-                  <th className="py-2">Metadata</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#e2e6df]/60">
-                {logs.map((l) => (
-                  <tr key={String(l.id)}>
-                    <td className="py-2.5 pr-3 whitespace-nowrap text-[#5b6660]">
+          <>
+            <div className="space-y-2.5 md:hidden">
+              {logs.map((l) => (
+                <div
+                  key={String(l.id)}
+                  className="rounded-xl border border-[#dfe4dc] bg-[#f6f7f3] p-3 text-xs space-y-1.5"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="rounded bg-[#e7f3ec] px-2 py-0.5 font-mono text-[11px] font-medium text-[#1b4332]">
+                      {String(l.action)}
+                    </span>
+                    <span className="text-[10px] tabular-nums text-[#56615b]">
                       {l.created_at ? new Date(String(l.created_at)).toLocaleString() : "—"}
-                    </td>
-                    <td className="py-2.5 pr-3">
-                      <div className="font-medium text-[#143326]">
-                        {String(l.actor_email || l.actor_id || "System")}
-                      </div>
-                      <div className="text-[10px] text-[#5b6660]">{String(l.actor_role || "—")}</div>
-                    </td>
-                    <td className="py-2.5 pr-3">
-                      <span className="rounded bg-[#e9f5ee] px-2 py-0.5 font-mono text-[11px] font-medium text-[#1b4332]">
-                        {String(l.action)}
-                      </span>
-                    </td>
-                    <td className="py-2.5 pr-3">
-                      <span className="font-medium text-[#143326]">{String(l.entity_type)}</span>
-                      {l.entity_id ? (
-                        <div className="font-mono text-[10px] text-[#5b6660]">
-                          {String(l.entity_id).slice(0, 14)}
-                        </div>
-                      ) : null}
-                    </td>
-                    <td className="py-2.5 font-mono text-[11px] text-[#5b6660]">
-                      <div className="max-w-md truncate">
-                        {l.details_json ? JSON.stringify(l.details_json) : "{}"}
-                      </div>
-                    </td>
+                    </span>
+                  </div>
+                  <p className="font-medium text-[#143326]">
+                    {String(l.actor_email || l.actor_id || "System")} ·{" "}
+                    <span className="text-[#56615b]">{String(l.actor_role || "—")}</span>
+                  </p>
+                  <p className="text-[11px] text-[#56615b]">
+                    Target: <span className="font-medium text-[#151f1a]">{String(l.entity_type)}</span>
+                    {l.entity_id ? ` (${String(l.entity_id).slice(0, 14)})` : ""}
+                  </p>
+                </div>
+              ))}
+            </div>
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-[#dfe4dc] text-[#56615b]">
+                    <th className="py-2 pr-3">Timestamp</th>
+                    <th className="py-2 pr-3">Actor</th>
+                    <th className="py-2 pr-3">Action</th>
+                    <th className="py-2 pr-3">Target Entity</th>
+                    <th className="py-2">Metadata</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-[#dfe4dc]/60">
+                  {logs.map((l) => (
+                    <tr key={String(l.id)}>
+                      <td className="py-2.5 pr-3 whitespace-nowrap tabular-nums text-[#56615b]">
+                        {l.created_at ? new Date(String(l.created_at)).toLocaleString() : "—"}
+                      </td>
+                      <td className="py-2.5 pr-3">
+                        <div className="font-medium text-[#143326]">
+                          {String(l.actor_email || l.actor_id || "System")}
+                        </div>
+                        <div className="text-[10px] text-[#56615b]">{String(l.actor_role || "—")}</div>
+                      </td>
+                      <td className="py-2.5 pr-3">
+                        <span className="rounded bg-[#e7f3ec] px-2 py-0.5 font-mono text-[11px] font-medium text-[#1b4332]">
+                          {String(l.action)}
+                        </span>
+                      </td>
+                      <td className="py-2.5 pr-3">
+                        <span className="font-medium text-[#143326]">{String(l.entity_type)}</span>
+                        {l.entity_id ? (
+                          <div className="font-mono text-[10px] text-[#56615b]">
+                            {String(l.entity_id).slice(0, 14)}
+                          </div>
+                        ) : null}
+                      </td>
+                      <td className="py-2.5 font-mono text-[11px] text-[#56615b]">
+                        <div className="max-w-md truncate">
+                          {l.details_json ? JSON.stringify(l.details_json) : "{}"}
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
         <div className="mt-4 flex items-center justify-between border-t border-[#e2e6df] pt-3">
           <p className="text-xs text-[#5b6660]">

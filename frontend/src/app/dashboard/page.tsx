@@ -78,22 +78,22 @@ export default function DashboardPage() {
             <h2 className="text-xl font-bold text-[#143326]">
               Operations Dashboard
             </h2>
-            <p className="text-xs text-[#5b6660]">
-              Live database-backed overview for{" "}
+            <p className="text-xs text-[#56615b]">
+              Active storage health and telemetry for{" "}
               {profile?.full_name || profile?.email || "your storage network"}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Link
               href="/dashboard/storage"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#e2e6df] bg-white px-3 py-2 text-xs font-medium text-[#18221d] hover:bg-[#e9f5ee]"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#dfe4dc] bg-white px-3 py-2 text-xs font-medium text-[#151f1a] hover:bg-[#e7f3ec]"
             >
               <Plus className="h-3.5 w-3.5" />
               Manage Storage
             </Link>
             <Link
               href="/dashboard/batches"
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#1b4332] px-3 py-2 text-xs font-semibold text-white hover:bg-[#143326]"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#1b4332] px-3 py-2 text-xs font-semibold text-white hover:bg-[#143326]"
             >
               <Plus className="h-3.5 w-3.5" />
               Register Batch
@@ -105,7 +105,7 @@ export default function DashboardPage() {
                 void loadDashboard(true);
               }}
               disabled={loading}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#e2e6df] bg-white px-3 py-2 text-xs font-medium text-[#18221d] hover:bg-[#f7f8f5] disabled:opacity-50"
+              className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#dfe4dc] bg-white px-3 py-2 text-xs font-medium text-[#151f1a] hover:bg-[#f6f7f3] disabled:opacity-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
               Refresh
@@ -185,9 +185,9 @@ export default function DashboardPage() {
               summary.latest_readings.length === 0) && (
               <Card
                 title="Quick Start Workflow"
-                subtitle="Follow these simple steps to begin monitoring grain conditions"
+                subtitle="Complete these steps to start monitoring your grain storage"
               >
-                <div className="grid gap-3 sm:grid-cols-4">
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
                   <Link
                     href="/dashboard/storage"
                     className={`rounded-lg border p-3 text-xs transition ${
@@ -258,43 +258,85 @@ export default function DashboardPage() {
             </div>
 
             <div className="grid gap-6 lg:grid-cols-2">
-              <Card title="Latest Sensor Readings" subtitle="Distinguishes simulated, manual, and IoT sources">
+              <Card title="Latest Sensor Readings" subtitle="Distinguishes simulated, manual, and IoT telemetry">
                 {summary.latest_readings.length === 0 ? (
-                  <p className="text-sm text-[#5b6660]">
-                    No sensor readings recorded yet. Simulator and manual entry arrive in Phase 4.
-                  </p>
-                ) : (
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs">
-                      <thead>
-                        <tr className="border-b border-[#e2e6df] text-[#5b6660]">
-                          <th className="py-2 pr-3 font-medium">Unit / Batch</th>
-                          <th className="py-2 pr-3 font-medium">Source</th>
-                          <th className="py-2 pr-3 font-medium">Temp</th>
-                          <th className="py-2 pr-3 font-medium">Moisture</th>
-                          <th className="py-2 font-medium">CO2</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {summary.latest_readings.map((r) => (
-                          <tr key={r.id} className="border-b border-[#e2e6df]/60">
-                            <td className="py-2 pr-3 font-medium">
-                              {r.storage_unit_name} ({r.batch_code})
-                            </td>
-                            <td className="py-2 pr-3">
-                              <StatusBadge
-                                label={r.source}
-                                tone={r.source === "simulated" ? "moderate" : "healthy"}
-                              />
-                            </td>
-                            <td className="py-2 pr-3">{r.temperature_c} °C</td>
-                            <td className="py-2 pr-3">{r.grain_moisture_pct}%</td>
-                            <td className="py-2">{r.co2_ppm} ppm</td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                  <div className="flex flex-col items-start gap-2 rounded-xl border border-dashed border-[#dfe4dc] bg-[#f6f7f3] p-4">
+                    <p className="text-sm text-[#56615b]">
+                      No sensor readings recorded yet. Log a manual measurement or run monitoring to view telemetry here.
+                    </p>
+                    <Link
+                      href="/dashboard/monitoring"
+                      className="text-xs font-semibold text-[#1b4332] hover:underline"
+                    >
+                      Open Live Monitoring →
+                    </Link>
                   </div>
+                ) : (
+                  <>
+                    <div className="space-y-2.5 md:hidden">
+                      {summary.latest_readings.map((r) => (
+                        <div
+                          key={r.id}
+                          className="rounded-xl border border-[#dfe4dc] bg-[#f6f7f3] p-3 text-xs"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-semibold text-[#151f1a]">
+                              {r.storage_unit_name} ({r.batch_code})
+                            </span>
+                            <StatusBadge
+                              label={r.source}
+                              tone={r.source === "simulated" ? "moderate" : "healthy"}
+                            />
+                          </div>
+                          <div className="mt-2 grid grid-cols-3 gap-2 tabular-nums text-[#56615b]">
+                            <div>
+                              <span className="block text-[10px]">Temp</span>
+                              <span className="font-semibold text-[#151f1a]">{r.temperature_c} °C</span>
+                            </div>
+                            <div>
+                              <span className="block text-[10px]">Moisture</span>
+                              <span className="font-semibold text-[#151f1a]">{r.grain_moisture_pct}%</span>
+                            </div>
+                            <div>
+                              <span className="block text-[10px]">CO2</span>
+                              <span className="font-semibold text-[#151f1a]">{r.co2_ppm} ppm</span>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="hidden overflow-x-auto md:block">
+                      <table className="w-full text-left text-xs">
+                        <thead>
+                          <tr className="border-b border-[#dfe4dc] text-[#56615b]">
+                            <th className="py-2 pr-3 font-medium">Unit / Batch</th>
+                            <th className="py-2 pr-3 font-medium">Source</th>
+                            <th className="py-2 pr-3 font-medium">Temp</th>
+                            <th className="py-2 pr-3 font-medium">Moisture</th>
+                            <th className="py-2 font-medium">CO2</th>
+                          </tr>
+                        </thead>
+                        <tbody className="tabular-nums">
+                          {summary.latest_readings.map((r) => (
+                            <tr key={r.id} className="border-b border-[#dfe4dc]/60">
+                              <td className="py-2.5 pr-3 font-medium">
+                                {r.storage_unit_name} ({r.batch_code})
+                              </td>
+                              <td className="py-2.5 pr-3">
+                                <StatusBadge
+                                  label={r.source}
+                                  tone={r.source === "simulated" ? "moderate" : "healthy"}
+                                />
+                              </td>
+                              <td className="py-2.5 pr-3">{r.temperature_c} °C</td>
+                              <td className="py-2.5 pr-3">{r.grain_moisture_pct}%</td>
+                              <td className="py-2.5">{r.co2_ppm} ppm</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </>
                 )}
               </Card>
 

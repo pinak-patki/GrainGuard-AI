@@ -301,7 +301,7 @@ export default function OrganizationManagementPage() {
           {showAddForm && (
             <Card
               title="Add Organization Farmer Account"
-              subtitle="Creates a confirmed Supabase Auth account scoped strictly to your organization"
+              subtitle="Creates a member login scoped strictly to your organization"
             >
               <form onSubmit={(e) => void handleAddMember(e)} className="grid gap-3 sm:grid-cols-3">
                 <input
@@ -354,7 +354,7 @@ export default function OrganizationManagementPage() {
             title="Organization Members"
             subtitle="Search, filter, and manage active status for members in your organization"
           >
-            <div className="mb-4 flex flex-wrap gap-2.5">
+            <div className="mb-4 grid grid-cols-1 gap-2.5 sm:grid-cols-3">
               <input
                 id="org-user-search"
                 name="org_user_search"
@@ -363,7 +363,7 @@ export default function OrganizationManagementPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search name or email..."
-                className="rounded-lg border border-[#e2e6df] bg-[#f7f8f5] px-3 py-1.5 text-xs"
+                className="min-h-[40px] rounded-lg border border-[#dfe4dc] bg-[#f6f7f3] px-3 py-2 text-xs"
               />
               <select
                 id="org-role-filter"
@@ -371,7 +371,7 @@ export default function OrganizationManagementPage() {
                 aria-label="Filter by role"
                 value={roleFilter}
                 onChange={(e) => setRoleFilter(e.target.value)}
-                className="rounded-lg border border-[#e2e6df] bg-[#f7f8f5] px-3 py-1.5 text-xs"
+                className="min-h-[40px] rounded-lg border border-[#dfe4dc] bg-[#f6f7f3] px-3 py-2 text-xs"
               >
                 <option value="">All Roles</option>
                 <option value="farmer">Farmer / Owner</option>
@@ -383,7 +383,7 @@ export default function OrganizationManagementPage() {
                 aria-label="Filter by account status"
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value)}
-                className="rounded-lg border border-[#e2e6df] bg-[#f7f8f5] px-3 py-1.5 text-xs"
+                className="min-h-[40px] rounded-lg border border-[#dfe4dc] bg-[#f6f7f3] px-3 py-2 text-xs"
               >
                 <option value="">All Statuses</option>
                 <option value="active">Active</option>
@@ -392,62 +392,112 @@ export default function OrganizationManagementPage() {
             </div>
 
             {members.length === 0 ? (
-              <p className="text-sm text-[#5b6660]">No organization members match current filters.</p>
+              <p className="text-sm text-[#56615b]">No organization members match current filters.</p>
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead>
-                    <tr className="border-b border-[#e2e6df] text-[#5b6660]">
-                      <th className="py-2 pr-3">Name</th>
-                      <th className="py-2 pr-3">Email</th>
-                      <th className="py-2 pr-3">Role</th>
-                      <th className="py-2 pr-3">Status</th>
-                      <th className="py-2">Actions</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {members.map((m) => {
-                      const uid = String(m.id);
-                      const isActive = Boolean(m.is_active);
-                      const isSelf = uid === profile?.id;
-                      return (
-                        <tr key={uid} className="border-b border-[#e2e6df]/60">
-                          <td className="py-2.5 pr-3 font-medium">
-                            {String(m.full_name || "—")}
-                          </td>
-                          <td className="py-2.5 pr-3">{String(m.email)}</td>
-                          <td className="py-2.5 pr-3 font-mono">{String(m.role)}</td>
-                          <td className="py-2.5 pr-3">
-                            <StatusBadge
-                              label={isActive ? "active" : "deactivated"}
-                              tone={isActive ? "healthy" : "critical"}
-                            />
-                          </td>
-                          <td className="py-2.5">
-                            {isSelf ? (
-                              <span className="text-[11px] text-[#5b6660]">Current user</span>
-                            ) : (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setConfirmTarget({
-                                    id: uid,
-                                    name: String(m.full_name || m.email),
-                                    nextActive: !isActive,
-                                  })
-                                }
-                                className="rounded border border-[#e2e6df] bg-white px-2.5 py-1 hover:bg-[#e9f5ee]"
-                              >
-                                {isActive ? "Deactivate" : "Activate"}
-                              </button>
-                            )}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+              <>
+                <div className="space-y-3 md:hidden">
+                  {members.map((m) => {
+                    const uid = String(m.id);
+                    const isActive = Boolean(m.is_active);
+                    const isSelf = uid === profile?.id;
+                    return (
+                      <div
+                        key={uid}
+                        className="rounded-xl border border-[#dfe4dc] bg-[#f6f7f3] p-3.5 text-xs space-y-2.5"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="truncate font-semibold text-[#151f1a]">
+                              {String(m.full_name || "—")}
+                            </p>
+                            <p className="truncate text-[11px] text-[#56615b]">{String(m.email)}</p>
+                          </div>
+                          <StatusBadge
+                            label={isActive ? "active" : "deactivated"}
+                            tone={isActive ? "healthy" : "critical"}
+                          />
+                        </div>
+                        <div className="flex items-center justify-between pt-1">
+                          <span className="font-mono text-[11px] text-[#56615b]">
+                            Role: {String(m.role)}
+                          </span>
+                          {isSelf ? (
+                            <span className="text-[11px] text-[#56615b]">Current user</span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setConfirmTarget({
+                                  id: uid,
+                                  name: String(m.full_name || m.email),
+                                  nextActive: !isActive,
+                                })
+                              }
+                              className="min-h-[36px] rounded-lg border border-[#dfe4dc] bg-white px-3 py-1.5 font-medium text-[#151f1a] hover:bg-[#e7f3ec]"
+                            >
+                              {isActive ? "Deactivate" : "Activate"}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="hidden overflow-x-auto md:block">
+                  <table className="w-full text-left text-xs">
+                    <thead>
+                      <tr className="border-b border-[#dfe4dc] text-[#56615b]">
+                        <th className="py-2 pr-3">Name</th>
+                        <th className="py-2 pr-3">Email</th>
+                        <th className="py-2 pr-3">Role</th>
+                        <th className="py-2 pr-3">Status</th>
+                        <th className="py-2">Actions</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {members.map((m) => {
+                        const uid = String(m.id);
+                        const isActive = Boolean(m.is_active);
+                        const isSelf = uid === profile?.id;
+                        return (
+                          <tr key={uid} className="border-b border-[#dfe4dc]/60">
+                            <td className="py-2.5 pr-3 font-medium">
+                              {String(m.full_name || "—")}
+                            </td>
+                            <td className="py-2.5 pr-3">{String(m.email)}</td>
+                            <td className="py-2.5 pr-3 font-mono">{String(m.role)}</td>
+                            <td className="py-2.5 pr-3">
+                              <StatusBadge
+                                label={isActive ? "active" : "deactivated"}
+                                tone={isActive ? "healthy" : "critical"}
+                              />
+                            </td>
+                            <td className="py-2.5">
+                              {isSelf ? (
+                                <span className="text-[11px] text-[#56615b]">Current user</span>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    setConfirmTarget({
+                                      id: uid,
+                                      name: String(m.full_name || m.email),
+                                      nextActive: !isActive,
+                                    })
+                                  }
+                                  className="rounded border border-[#dfe4dc] bg-white px-2.5 py-1 hover:bg-[#e7f3ec]"
+                                >
+                                  {isActive ? "Deactivate" : "Activate"}
+                                </button>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
           </Card>
 

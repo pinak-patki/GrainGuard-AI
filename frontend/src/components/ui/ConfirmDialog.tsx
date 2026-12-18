@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useEffect } from "react";
 import { AlertTriangle, Loader2 } from "lucide-react";
 
 interface ConfirmDialogProps {
@@ -26,6 +26,17 @@ export function ConfirmDialog({
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && !busy) {
+        onCancel();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, busy, onCancel]);
+
   if (!open) return null;
 
   return (
@@ -33,31 +44,31 @@ export function ConfirmDialog({
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-[#0f291e]/45 p-3 backdrop-blur-[2px] sm:items-center sm:p-4"
     >
-      <div className="w-full max-w-md rounded-2xl border border-[#e2e6df] bg-white p-6 shadow-xl">
+      <div className="w-full max-w-md rounded-2xl border border-[#dfe4dc] bg-white p-5 shadow-xl sm:p-6">
         <div className="flex items-start gap-3">
           <div
-            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg ${
-              tone === "danger" ? "bg-red-50 text-red-700" : "bg-[#e9f5ee] text-[#143326]"
+            className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+              tone === "danger" ? "bg-red-50 text-red-700" : "bg-[#e7f3ec] text-[#143326]"
             }`}
           >
             <AlertTriangle className="h-5 w-5" />
           </div>
-          <div className="space-y-1.5">
-            <h3 id="confirm-dialog-title" className="text-base font-semibold text-[#18221d]">
+          <div className="min-w-0 flex-1">
+            <h3 id="confirm-dialog-title" className="text-sm font-semibold text-[#151f1a]">
               {title}
             </h3>
-            <p className="text-xs leading-relaxed text-[#5b6660]">{description}</p>
+            <p className="mt-1 text-xs leading-relaxed text-[#56615b]">{description}</p>
           </div>
         </div>
 
-        <div className="mt-5 flex justify-end gap-2">
+        <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <button
             type="button"
             disabled={busy}
             onClick={onCancel}
-            className="rounded-lg border border-[#e2e6df] bg-white px-3.5 py-2 text-xs font-medium text-[#18221d] hover:bg-[#f7f8f5] disabled:opacity-50"
+            className="min-h-[40px] rounded-lg border border-[#dfe4dc] bg-white px-4 py-2 text-xs font-semibold text-[#151f1a] transition hover:bg-[#f6f7f3] disabled:opacity-50 sm:min-h-[34px] sm:py-1.5"
           >
             {cancelLabel}
           </button>
@@ -65,9 +76,9 @@ export function ConfirmDialog({
             type="button"
             disabled={busy}
             onClick={onConfirm}
-            className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold text-white disabled:opacity-50 ${
+            className={`inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold text-white transition disabled:opacity-50 sm:min-h-[34px] sm:py-1.5 ${
               tone === "danger"
-                ? "bg-red-700 hover:bg-red-800"
+                ? "bg-red-600 hover:bg-red-700"
                 : "bg-[#1b4332] hover:bg-[#143326]"
             }`}
           >

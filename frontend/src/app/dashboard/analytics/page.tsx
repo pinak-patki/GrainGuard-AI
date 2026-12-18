@@ -339,7 +339,7 @@ export default function AnalyticsPage() {
                           type="monotone"
                           dataKey="pestPct"
                           name="Pest Suitability (%)"
-                          stroke="#7c3aed"
+                          stroke="#b45309"
                           strokeWidth={2}
                           dot={{ r: 2 }}
                           isAnimationActive={false}
@@ -359,66 +359,116 @@ export default function AnalyticsPage() {
               {overview.storage_comparisons.length === 0 ? (
                 <p className="text-sm text-[#5b6660]">No storage units to compare.</p>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead>
-                      <tr className="border-b border-[#e2e6df] text-[#5b6660]">
-                        <th className="py-2 pr-3 font-medium">Storage Unit</th>
-                        <th className="py-2 pr-3 font-medium">Type</th>
-                        <th className="py-2 pr-3 font-medium">Readings</th>
-                        <th className="py-2 pr-3 font-medium">Avg Temp</th>
-                        <th className="py-2 pr-3 font-medium">Max Moisture</th>
-                        <th className="py-2 pr-3 font-medium">Max CO2</th>
-                        <th className="py-2 pr-3 font-medium">Fungal Risk</th>
-                        <th className="py-2 pr-3 font-medium">Pest Risk</th>
-                        <th className="py-2 font-medium">Open Alerts</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {overview.storage_comparisons.map((c) => (
-                        <tr key={c.storage_unit_id} className="border-b border-[#e2e6df]/60">
-                          <td className="py-2.5 pr-3 font-semibold text-[#18221d]">
-                            {c.storage_unit_name}
-                          </td>
-                          <td className="py-2.5 pr-3">
-                            {c.is_hermetic ? "Hermetic" : "Non-hermetic"} ({c.storage_type})
-                          </td>
-                          <td className="py-2.5 pr-3">{c.readings_count}</td>
-                          <td className="py-2.5 pr-3">
-                            {c.avg_temp_c != null ? `${c.avg_temp_c} °C` : "—"}
-                          </td>
-                          <td className="py-2.5 pr-3">
-                            {c.max_moisture_pct != null ? `${c.max_moisture_pct}%` : "—"}
-                          </td>
-                          <td className="py-2.5 pr-3">
-                            {c.max_co2_ppm != null ? `${c.max_co2_ppm} ppm` : "—"}
-                          </td>
-                          <td className="py-2.5 pr-3">
-                            {c.latest_fungal_risk ? (
-                              <StatusBadge
-                                label={c.latest_fungal_risk}
-                                tone={RISK_TONE[c.latest_fungal_risk] || "neutral"}
-                              />
-                            ) : (
-                              "—"
-                            )}
-                          </td>
-                          <td className="py-2.5 pr-3">
-                            {c.latest_pest_risk ? (
-                              <StatusBadge
-                                label={c.latest_pest_risk}
-                                tone={RISK_TONE[c.latest_pest_risk] || "neutral"}
-                              />
-                            ) : (
-                              "—"
-                            )}
-                          </td>
-                          <td className="py-2.5 font-semibold">{c.open_alerts_count}</td>
+                <>
+                  <div className="space-y-3 md:hidden">
+                    {overview.storage_comparisons.map((c) => (
+                      <div
+                        key={c.storage_unit_id}
+                        className="rounded-xl border border-[#dfe4dc] bg-[#f6f7f3] p-3.5 text-xs space-y-2"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <p className="font-semibold text-[#151f1a]">{c.storage_unit_name}</p>
+                            <p className="text-[11px] text-[#56615b]">
+                              {c.is_hermetic ? "Hermetic" : "Non-hermetic"} ({c.storage_type}) · {c.readings_count} reading(s)
+                            </p>
+                          </div>
+                          <span className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-[#151f1a]">
+                            {c.open_alerts_count} open alerts
+                          </span>
+                        </div>
+                        <div className="grid grid-cols-3 gap-2 tabular-nums">
+                          <div>
+                            <span className="block text-[10px] text-[#56615b]">Avg Temp</span>
+                            <span className="font-semibold">{c.avg_temp_c != null ? `${c.avg_temp_c}°C` : "—"}</span>
+                          </div>
+                          <div>
+                            <span className="block text-[10px] text-[#56615b]">Max Moisture</span>
+                            <span className="font-semibold">{c.max_moisture_pct != null ? `${c.max_moisture_pct}%` : "—"}</span>
+                          </div>
+                          <div>
+                            <span className="block text-[10px] text-[#56615b]">Max CO2</span>
+                            <span className="font-semibold">{c.max_co2_ppm != null ? `${c.max_co2_ppm} ppm` : "—"}</span>
+                          </div>
+                        </div>
+                        <div className="flex flex-wrap gap-2 pt-1">
+                          {c.latest_fungal_risk && (
+                            <StatusBadge
+                              label={`Fungal: ${c.latest_fungal_risk}`}
+                              tone={RISK_TONE[c.latest_fungal_risk] || "neutral"}
+                            />
+                          )}
+                          {c.latest_pest_risk && (
+                            <StatusBadge
+                              label={`Pest: ${c.latest_pest_risk}`}
+                              tone={RISK_TONE[c.latest_pest_risk] || "neutral"}
+                            />
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="hidden overflow-x-auto md:block">
+                    <table className="w-full text-left text-xs">
+                      <thead>
+                        <tr className="border-b border-[#dfe4dc] text-[#56615b]">
+                          <th className="py-2 pr-3 font-medium">Storage Unit</th>
+                          <th className="py-2 pr-3 font-medium">Type</th>
+                          <th className="py-2 pr-3 font-medium">Readings</th>
+                          <th className="py-2 pr-3 font-medium">Avg Temp</th>
+                          <th className="py-2 pr-3 font-medium">Max Moisture</th>
+                          <th className="py-2 pr-3 font-medium">Max CO2</th>
+                          <th className="py-2 pr-3 font-medium">Fungal Risk</th>
+                          <th className="py-2 pr-3 font-medium">Pest Risk</th>
+                          <th className="py-2 font-medium">Open Alerts</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody className="tabular-nums">
+                        {overview.storage_comparisons.map((c) => (
+                          <tr key={c.storage_unit_id} className="border-b border-[#dfe4dc]/60">
+                            <td className="py-2.5 pr-3 font-semibold text-[#151f1a]">
+                              {c.storage_unit_name}
+                            </td>
+                            <td className="py-2.5 pr-3">
+                              {c.is_hermetic ? "Hermetic" : "Non-hermetic"} ({c.storage_type})
+                            </td>
+                            <td className="py-2.5 pr-3">{c.readings_count}</td>
+                            <td className="py-2.5 pr-3">
+                              {c.avg_temp_c != null ? `${c.avg_temp_c} °C` : "—"}
+                            </td>
+                            <td className="py-2.5 pr-3">
+                              {c.max_moisture_pct != null ? `${c.max_moisture_pct}%` : "—"}
+                            </td>
+                            <td className="py-2.5 pr-3">
+                              {c.max_co2_ppm != null ? `${c.max_co2_ppm} ppm` : "—"}
+                            </td>
+                            <td className="py-2.5 pr-3">
+                              {c.latest_fungal_risk ? (
+                                <StatusBadge
+                                  label={c.latest_fungal_risk}
+                                  tone={RISK_TONE[c.latest_fungal_risk] || "neutral"}
+                                />
+                              ) : (
+                                "—"
+                              )}
+                            </td>
+                            <td className="py-2.5 pr-3">
+                              {c.latest_pest_risk ? (
+                                <StatusBadge
+                                  label={c.latest_pest_risk}
+                                  tone={RISK_TONE[c.latest_pest_risk] || "neutral"}
+                                />
+                              ) : (
+                                "—"
+                              )}
+                            </td>
+                            <td className="py-2.5 font-semibold">{c.open_alerts_count}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
               )}
             </Card>
           </>

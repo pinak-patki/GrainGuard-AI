@@ -254,7 +254,10 @@ export default function AdminPage() {
             </button>
           </div>
 
-          <div className="flex flex-wrap gap-1.5 border-b border-[#e2e6df] pb-3" role="tablist">
+          <div
+            className="flex gap-1.5 overflow-x-auto border-b border-[#dfe4dc] pb-3 sm:flex-wrap sm:overflow-visible"
+            role="tablist"
+          >
             {TABS.map((t) => (
               <button
                 key={t.key}
@@ -266,10 +269,10 @@ export default function AdminPage() {
                   setNotice(null);
                   setTab(t.key);
                 }}
-                className={`rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+                className={`min-h-[36px] shrink-0 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition ${
                   tab === t.key
                     ? "bg-[#143326] text-white"
-                    : "bg-white text-[#5b6660] hover:bg-[#e9f5ee] hover:text-[#143326]"
+                    : "bg-white text-[#56615b] hover:bg-[#e7f3ec] hover:text-[#143326]"
                 }`}
               >
                 {t.label}
@@ -375,7 +378,106 @@ export default function AdminPage() {
               </Card>
 
               <Card title="Registered Accounts" subtitle={`${users.length} account(s)`}>
-                <div className="overflow-x-auto">
+                <div className="space-y-3 md:hidden">
+                  {users.map((u) => {
+                    const uid = String(u.id);
+                    const active = Boolean(u.is_active);
+                    const email = String(u.email);
+                    const currentRole = String(u.role);
+                    return (
+                      <div
+                        key={uid}
+                        className="rounded-xl border border-[#dfe4dc] bg-[#f6f7f3] p-3.5 text-xs space-y-2.5"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="min-w-0">
+                            <p className="truncate font-semibold text-[#151f1a]">
+                              {String(u.full_name || "—")}
+                            </p>
+                            <p className="truncate text-[11px] text-[#56615b]">{email}</p>
+                          </div>
+                          <StatusBadge
+                            label={active ? "active" : "deactivated"}
+                            tone={active ? "healthy" : "critical"}
+                          />
+                        </div>
+                        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                          <select
+                            aria-label={`Assign organization mobile for ${email}`}
+                            value={String(u.organization_id || "")}
+                            onChange={(e) => {
+                              const nextOrgId = e.target.value;
+                              setPendingConfirm({
+                                title: "Reassign User Organization",
+                                description: `Assign ${email} to ${
+                                  nextOrgId
+                                    ? organizations.find((o) => String(o.id) === nextOrgId)?.name || nextOrgId
+                                    : "no organization"
+                                }?`,
+                                confirmLabel: "Update Organization",
+                                onConfirm: async () => {
+                                  await updateAdminUser(accessToken, uid, {
+                                    organization_id: nextOrgId || "",
+                                  });
+                                  setNotice(`Updated organization for ${email} and logged to audit_logs.`);
+                                },
+                              });
+                            }}
+                            className="min-h-[38px] rounded-lg border border-[#dfe4dc] bg-white px-2.5 py-1.5 text-xs"
+                          >
+                            <option value="">Independent</option>
+                            {organizations.map((org) => (
+                              <option key={String(org.id)} value={String(org.id)}>
+                                {String(org.name)}
+                              </option>
+                            ))}
+                          </select>
+                          <select
+                            aria-label={`Role mobile for ${email}`}
+                            value={currentRole}
+                            onChange={(e) => {
+                              const nextRole = e.target.value;
+                              setPendingConfirm({
+                                title: "Confirm Role Change",
+                                description: `Change role of ${email} from '${currentRole}' to '${nextRole}'? This action is recorded in audit logs.`,
+                                confirmLabel: "Update Role",
+                                danger: nextRole === "platform_admin",
+                                onConfirm: async () => {
+                                  await updateAdminUser(accessToken, uid, { role: nextRole });
+                                  setNotice(`Updated ${email} role to ${nextRole} and logged.`);
+                                },
+                              });
+                            }}
+                            className="min-h-[38px] rounded-lg border border-[#dfe4dc] bg-white px-2.5 py-1.5 text-xs"
+                          >
+                            <option value="farmer">farmer</option>
+                            <option value="warehouse_admin">warehouse_admin</option>
+                            <option value="platform_admin">platform_admin</option>
+                          </select>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setPendingConfirm({
+                              title: active ? "Deactivate User Account" : "Activate User Account",
+                              description: `${active ? "Deactivate" : "Reactivate"} account for ${email}?`,
+                              confirmLabel: active ? "Deactivate" : "Activate",
+                              danger: active,
+                              onConfirm: async () => {
+                                await updateAdminUser(accessToken, uid, { is_active: !active });
+                                setNotice(`User ${email} ${active ? "deactivated" : "activated"} and audited.`);
+                              },
+                            })
+                          }
+                          className="min-h-[38px] w-full rounded-lg border border-[#dfe4dc] bg-white px-3 py-1.5 font-medium hover:bg-[#e7f3ec]"
+                        >
+                          {active ? "Deactivate Account" : "Activate Account"}
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+                <div className="hidden overflow-x-auto md:block">
                   <table className="w-full text-left text-xs">
                     <thead>
                       <tr className="border-b border-[#e2e6df] text-[#5b6660]">

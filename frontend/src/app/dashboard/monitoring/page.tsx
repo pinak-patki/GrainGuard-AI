@@ -655,43 +655,81 @@ export default function LiveMonitoringPage() {
                   No readings yet for the selected batch/filter. Start a simulation or submit a manual measurement above.
                 </p>
               ) : (
-                <div className="overflow-x-auto">
-                  <table className="w-full text-left text-xs">
-                    <thead>
-                      <tr className="border-b border-[#e2e6df] text-[#5b6660]">
-                        <th className="py-2 pr-3 font-medium">Timestamp</th>
-                        <th className="py-2 pr-3 font-medium">Source</th>
-                        <th className="py-2 pr-3 font-medium">Temp</th>
-                        <th className="py-2 pr-3 font-medium">RH</th>
-                        <th className="py-2 pr-3 font-medium">Moisture</th>
-                        <th className="py-2 pr-3 font-medium">CO2</th>
-                        <th className="py-2 font-medium">O2</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {readings.map((r) => (
-                        <tr key={r.id} className="border-b border-[#e2e6df]/60">
-                          <td className="py-2 pr-3 text-[#5b6660]">
+                <>
+                  <div className="space-y-2.5 md:hidden">
+                    {readings.map((r) => (
+                      <div
+                        key={r.id}
+                        className="rounded-xl border border-[#dfe4dc] bg-[#f6f7f3] p-3 text-xs space-y-2"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[11px] text-[#56615b]">
                             {new Date(r.recorded_at).toLocaleString()}
-                          </td>
-                          <td className="py-2 pr-3">
-                            <StatusBadge
-                              label={r.source}
-                              tone={r.source === "simulated" ? "moderate" : "healthy"}
-                            />
-                          </td>
-                          <td className="py-2 pr-3">{r.temperature_c} °C</td>
-                          <td className="py-2 pr-3">{r.relative_humidity_pct}%</td>
-                          <td className="py-2 pr-3">{r.grain_moisture_pct}%</td>
-                          <td className="py-2 pr-3">{r.co2_ppm} ppm</td>
-                          <td className="py-2">
-                            {r.oxygen_pct != null ? `${r.oxygen_pct}%` : "—"}
-                          </td>
+                          </span>
+                          <StatusBadge
+                            label={r.source}
+                            tone={r.source === "simulated" ? "moderate" : "healthy"}
+                          />
+                        </div>
+                        <div className="grid grid-cols-3 gap-2 tabular-nums">
+                          <div>
+                            <span className="block text-[10px] text-[#56615b]">Temp / RH</span>
+                            <span className="font-semibold text-[#151f1a]">
+                              {r.temperature_c}°C / {r.relative_humidity_pct}%
+                            </span>
+                          </div>
+                          <div>
+                            <span className="block text-[10px] text-[#56615b]">Moisture</span>
+                            <span className="font-semibold text-[#151f1a]">{r.grain_moisture_pct}%</span>
+                          </div>
+                          <div>
+                            <span className="block text-[10px] text-[#56615b]">CO2 / O2</span>
+                            <span className="font-semibold text-[#151f1a]">
+                              {r.co2_ppm} ppm{r.oxygen_pct != null ? ` / ${r.oxygen_pct}%` : ""}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="hidden overflow-x-auto md:block">
+                    <table className="w-full text-left text-xs">
+                      <thead>
+                        <tr className="border-b border-[#dfe4dc] text-[#56615b]">
+                          <th className="py-2 pr-3 font-medium">Timestamp</th>
+                          <th className="py-2 pr-3 font-medium">Source</th>
+                          <th className="py-2 pr-3 font-medium">Temp</th>
+                          <th className="py-2 pr-3 font-medium">RH</th>
+                          <th className="py-2 pr-3 font-medium">Moisture</th>
+                          <th className="py-2 pr-3 font-medium">CO2</th>
+                          <th className="py-2 font-medium">O2</th>
                         </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                      </thead>
+                      <tbody className="tabular-nums">
+                        {readings.map((r) => (
+                          <tr key={r.id} className="border-b border-[#dfe4dc]/60">
+                            <td className="py-2.5 pr-3 text-[#56615b]">
+                              {new Date(r.recorded_at).toLocaleString()}
+                            </td>
+                            <td className="py-2.5 pr-3">
+                              <StatusBadge
+                                label={r.source}
+                                tone={r.source === "simulated" ? "moderate" : "healthy"}
+                              />
+                            </td>
+                            <td className="py-2.5 pr-3">{r.temperature_c} °C</td>
+                            <td className="py-2.5 pr-3">{r.relative_humidity_pct}%</td>
+                            <td className="py-2.5 pr-3">{r.grain_moisture_pct}%</td>
+                            <td className="py-2.5 pr-3">{r.co2_ppm} ppm</td>
+                            <td className="py-2.5">
+                              {r.oxygen_pct != null ? `${r.oxygen_pct}%` : "—"}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </>
               )}
             </Card>
           </>

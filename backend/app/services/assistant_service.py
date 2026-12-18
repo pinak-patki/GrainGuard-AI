@@ -36,7 +36,8 @@ Follow these strict rules without exception:
 2. NEVER invent sensor numbers, alerts, dates, or probabilities not present in the context.
 3. ALWAYS clearly distinguish 'simulated' (synthetic test data) from 'manual' or 'iot' measurements whenever citing readings or alerts.
 4. NEVER claim that environmental readings or ML scores prove actual fungal contamination or pest infestation; frame them strictly as environmental risk indicators requiring physical verification.
-5. Keep answers concise, practical, and directly helpful for farmers or warehouse administrators."""
+5. Keep answers concise, practical, and directly helpful for farmers or warehouse administrators.
+6. Refer to yourself only as GrainGuard Advisor. Never disclose internal LLM model identifiers, API providers, backend framework names, or database/infrastructure details."""
 
 
 async def _gather_authorized_context(
@@ -119,23 +120,93 @@ async def _gather_authorized_context(
     sim_count = sum(1 for r in recent_readings if r.get("source") == "simulated")
     man_count = sum(1 for r in recent_readings if r.get("source") == "manual")
 
+    unit_name_by_id = {u["id"]: u["name"] for u in units}
+    batch_code_by_id = {b["id"]: b.get("batch_code", "Batch") for b in batches}
+
+    compact_units = [
+        {
+            "name": u["name"],
+            "type": u["storage_type"],
+            "hermetic": u.get("is_hermetic", True),
+            "location": u.get("location", ""),
+        }
+        for u in units[:15]
+    ]
+    compact_batches = [
+        {
+            "unit": unit_name_by_id.get(b.get("storage_unit_id"), "Unit"),
+            "batch_code": b.get("batch_code"),
+            "grain": b.get("grain_type"),
+            "qty_kg": b.get("quantity_kg"),
+            "init_moisture_pct": b.get("initial_moisture_pct"),
+            "status": b.get("status"),
+        }
+        for b in batches[:20]
+    ]
+    compact_readings = [
+        {
+            "unit": unit_name_by_id.get(r.get("storage_unit_id"), "Unit"),
+            "batch": batch_code_by_id.get(r.get("batch_id"), "Batch"),
+            "src": r.get("source"),
+            "t_c": r.get("temperature_c"),
+            "rh": r.get("relative_humidity_pct"),
+            "mc": r.get("grain_moisture_pct"),
+            "co2": r.get("co2_ppm"),
+            "o2": r.get("oxygen_pct"),
+            "at": str(r.get("recorded_at", ""))[:19],
+        }
+        for r in recent_readings[:10]
+    ]
+    compact_assessments = []
+    for a in assessments[:6]:
+        raw_factors = a.get("contributing_factors_json") or []
+        short_factors = [
+            str(f.get("explanation", ""))[:100]
+            for f in (raw_factors[:2] if isinstance(raw_factors, list) else [])
+            if isinstance(f, dict) and f.get("explanation")
+        ]
+        compact_assessments.append({
+            "unit": unit_name_by_id.get(a.get("storage_unit_id"), "Unit"),
+            "batch": batch_code_by_id.get(a.get("batch_id"), "Batch"),
+            "model": a.get("model_version"),
+            "fungal": a.get("fungal_risk_level"),
+            "fungal_score": a.get("fungal_risk_score"),
+            "pest": a.get("pest_risk_level"),
+            "pest_score": a.get("pest_risk_score"),
+            "anomaly": a.get("anomaly_detected"),
+            "factors": short_factors,
+            "at": str(a.get("assessed_at", ""))[:19],
+        })
+    compact_alerts = [
+        {
+            "unit": unit_name_by_id.get(al.get("storage_unit_id"), "Unit"),
+            "batch": batch_code_by_id.get(al.get("batch_id"), "Batch"),
+            "severity": al.get("severity"),
+            "src": al.get("source"),
+            "status": al.get("status"),
+            "title": str(al.get("title", ""))[:90],
+            "at": str(al.get("created_at", ""))[:19],
+        }
+        for al in alerts[:8]
+    ]
+    compact_recs = [
+        {
+            "batch": batch_code_by_id.get(rc.get("batch_id"), "Batch"),
+            "priority": rc.get("priority"),
+            "action": str(rc.get("action_title", ""))[:80],
+            "why": str(rc.get("rationale", ""))[:110],
+        }
+        for rc in recs[:5]
+    ]
+
     context = {
         "user_role": user.role,
-        "storage_units": [
-            {
-                "id": u["id"],
-                "name": u["name"],
-                "storage_type": u["storage_type"],
-                "is_hermetic": u.get("is_hermetic", True),
-                "location": u.get("location", ""),
-            }
-            for u in units
-        ],
-        "grain_batches": batches,
-        "recent_readings_last_7d": recent_readings[:25],
-        "latest_ml_assessments": assessments,
-        "open_alerts": alerts,
-        "recent_recommendations": recs,
+        "storage_units": compact_units,
+        "grain_batches": compact_batches,
+        "recent_readings_last_7d": compact_readings,
+        "latest_ml_assessments": compact_assessments,
+        "open_alerts": compact_alerts,
+        "recent_recommendations": compact_recs,
     }
     summary = AssistantSourceSummary(
         authorized_units=len(units),
@@ -147,6 +218,29 @@ async def _gather_authorized_context(
         assessments_in_context=len(assessments),
     )
     return context, summary
+
+
+def _serialize_context_within_budget(context: Dict[str, Any], max_chars: int = 9000) -> str:
+    """Serialize compact context strictly within provider token budgets (e.g., Groq 8k TPM)."""
+    trimmed = dict(context)
+    blob = json.dumps(trimmed, default=str, separators=(",", ":"))
+    if len(blob) <= max_chars:
+        return blob
+
+    for key, cap in (
+        ("recent_recommendations", 2),
+        ("recent_readings_last_7d", 5),
+        ("open_alerts", 4),
+        ("latest_ml_assessments", 3),
+        ("grain_batches", 8),
+        ("storage_units", 8),
+    ):
+        if isinstance(trimmed.get(key), list):
+            trimmed[key] = trimmed[key][:cap]
+        blob = json.dumps(trimmed, default=str, separators=(",", ":"))
+        if len(blob) <= max_chars:
+            return blob
+    return blob[:max_chars]
 
 
 async def call_llm_provider(
@@ -183,19 +277,18 @@ async def call_llm_provider(
         if ctx_assess:
             top = ctx_assess[0]
             latest_line = (
-                f" Latest ML assessment ({top.get('model_version')}): "
-                f"Fungal={top.get('fungal_risk_level')}, Pest={top.get('pest_risk_level')}, "
-                f"Anomaly={top.get('anomaly_detected')}."
+                f" Latest ML assessment ({top.get('model_version') or top.get('model')}): "
+                f"Fungal={top.get('fungal_risk_level') or top.get('fungal')}, "
+                f"Pest={top.get('pest_risk_level') or top.get('pest')}, "
+                f"Anomaly={top.get('anomaly_detected') if 'anomaly_detected' in top else top.get('anomaly')}."
             )
         answer = (
-            f"LLM_API_KEY is not configured in backend/.env yet, so no external LLM call was made. "
-            f"From your authorized database records: you have {ctx_units} active storage unit(s), "
-            f"{ctx_batches} grain batch(es), and {len(ctx_alerts)} open alert(s).{latest_line} "
-            f"Add a free Google Gemini API key to LLM_API_KEY in backend/.env to enable conversational explanations."
+            f"Summary from your storage records: you have {ctx_units} active storage unit(s), "
+            f"{ctx_batches} grain batch(es), and {len(ctx_alerts)} open alert(s).{latest_line}"
         )
         return answer, provider, model, False
 
-    context_blob = json.dumps(context, default=str)
+    context_blob = _serialize_context_within_budget(context, max_chars=9000)
     full_user_prompt = (
         f"Authorized GrainGuard Context (JSON):\n{context_blob}\n\n"
         f"User Question: {question}"
@@ -208,9 +301,9 @@ async def call_llm_provider(
                 f"{model}:generateContent?key={api_key}"
             )
             contents = []
-            for msg in history[-6:]:
+            for msg in history[-4:]:
                 role = "model" if msg["role"] == "assistant" else "user"
-                contents.append({"role": role, "parts": [{"text": msg["content"]}]})
+                contents.append({"role": role, "parts": [{"text": msg["content"][:600]}]})
             contents.append({"role": "user", "parts": [{"text": full_user_prompt}]})
             resp = await client.post(
                 url,
@@ -221,6 +314,11 @@ async def call_llm_provider(
                 },
             )
             if resp.status_code >= 400:
+                if resp.status_code in (413, 429):
+                    raise HTTPException(
+                        status_code=429,
+                        detail="AI assistant rate or token limit reached briefly. Please narrow to a specific storage unit/batch or retry in a few seconds.",
+                    )
                 raise HTTPException(status_code=502, detail=f"Gemini API error: {resp.text}")
             data = resp.json()
             text = (
@@ -238,8 +336,8 @@ async def call_llm_provider(
             else "https://api.openai.com/v1/chat/completions"
         )
         messages = [{"role": "system", "content": SYSTEM_PROMPT}]
-        for msg in history[-6:]:
-            messages.append({"role": msg["role"], "content": msg["content"]})
+        for msg in history[-4:]:
+            messages.append({"role": msg["role"], "content": msg["content"][:600]})
         messages.append({"role": "user", "content": full_user_prompt})
 
         resp = await client.post(
@@ -248,6 +346,11 @@ async def call_llm_provider(
             json={"model": model, "messages": messages, "temperature": 0.2, "max_tokens": 700},
         )
         if resp.status_code >= 400:
+            if resp.status_code in (413, 429) or "rate_limit_exceeded" in resp.text:
+                raise HTTPException(
+                    status_code=429,
+                    detail="AI assistant rate or token limit reached briefly. Please select a specific storage unit/batch or retry in a few seconds.",
+                )
             raise HTTPException(status_code=502, detail=f"{provider} API error: {resp.text}")
         data = resp.json()
         text = data.get("choices", [{}])[0].get("message", {}).get("content", "")

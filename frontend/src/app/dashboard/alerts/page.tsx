@@ -176,14 +176,14 @@ export default function AlertsAndRecommendationsPage() {
 
         {/* Filters */}
         <Card title="Alert Queue & History" action={<Bell className="h-4 w-4 text-[#2d6a4f]" />}>
-          <div className="mb-4 flex flex-wrap gap-3">
+          <div className="mb-4 grid grid-cols-1 gap-2.5 sm:flex sm:flex-wrap sm:gap-3">
             <select
               id="alert-status-filter"
               name="alert_status_filter"
               aria-label="Filter alerts by status"
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value as AlertStatus | "all")}
-              className="rounded-lg border border-[#e2e6df] bg-[#f7f8f5] px-3 py-1.5 text-xs"
+              className="min-h-[40px] rounded-lg border border-[#dfe4dc] bg-[#f6f7f3] px-3 py-2 text-xs sm:min-h-[36px] sm:py-1.5"
             >
               <option value="all">All Statuses</option>
               <option value="unread">Unread</option>
@@ -258,13 +258,13 @@ export default function AlertsAndRecommendationsPage() {
                       <p className="text-xs text-[#5b6660]">{alert.message}</p>
                     </div>
 
-                    <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
                       {alert.status === "unread" && (
                         <button
                           type="button"
                           disabled={busyId === alert.id}
                           onClick={() => void handleAction(alert.id, "read")}
-                          className="inline-flex items-center gap-1 rounded-lg border border-[#e2e6df] bg-white px-2.5 py-1.5 text-xs font-medium hover:bg-[#e9f5ee]"
+                          className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-[#dfe4dc] bg-white px-3 py-1.5 text-xs font-medium hover:bg-[#e7f3ec] sm:min-h-[34px]"
                         >
                           <Eye className="h-3.5 w-3.5" />
                           Mark Read
@@ -275,7 +275,7 @@ export default function AlertsAndRecommendationsPage() {
                           type="button"
                           disabled={busyId === alert.id}
                           onClick={() => void handleAction(alert.id, "acknowledge")}
-                          className="inline-flex items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-2.5 py-1.5 text-xs font-medium text-amber-900 hover:bg-amber-100"
+                          className="inline-flex min-h-[38px] items-center gap-1 rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-medium text-amber-900 hover:bg-amber-100 sm:min-h-[34px]"
                         >
                           <Check className="h-3.5 w-3.5" />
                           Acknowledge
@@ -286,7 +286,7 @@ export default function AlertsAndRecommendationsPage() {
                           type="button"
                           disabled={busyId === alert.id}
                           onClick={() => void handleAction(alert.id, "resolve")}
-                          className="inline-flex items-center gap-1 rounded-lg bg-[#1b4332] px-2.5 py-1.5 text-xs font-semibold text-white hover:bg-[#143326]"
+                          className="inline-flex min-h-[38px] items-center gap-1 rounded-lg bg-[#1b4332] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#143326] sm:min-h-[34px]"
                         >
                           <CheckCheck className="h-3.5 w-3.5" />
                           Resolve

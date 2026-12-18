@@ -292,3 +292,16 @@ def test_assistant_rbac_isolation_and_context_grounding(phase7_env, monkeypatch)
     assert res_mocked.json()["llm_configured"] is True
     assert "Secret Silo Two" not in str(captured_contexts[0])
     assert "Silo North" in str(captured_contexts[0])
+
+    # Confirm compact serializer keeps large multi-unit context cleanly under Groq TPM budget
+    oversized = {
+        "user_role": "platform_admin",
+        "storage_units": [{"name": f"Unit {i}"} for i in range(15)],
+        "grain_batches": [{"batch_code": f"B-{i}"} for i in range(20)],
+        "recent_readings_last_7d": [{"unit": f"Unit {i}", "notes": "x" * 900} for i in range(12)],
+        "latest_ml_assessments": [{"unit": f"Unit {i}", "factors": ["y" * 500]} for i in range(8)],
+        "open_alerts": [{"title": "z" * 400} for _ in range(10)],
+        "recent_recommendations": [{"why": "w" * 400} for _ in range(6)],
+    }
+    compact_blob = assistant_service._serialize_context_within_budget(oversized, max_chars=9000)
+    assert len(compact_blob) <= 9000

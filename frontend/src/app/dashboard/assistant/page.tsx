@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { AlertCircle, Bot, Info, Loader2, Send } from "lucide-react";
+import { AlertCircle, Bot, Loader2, Send } from "lucide-react";
 import { Card } from "@/components/ui/Card";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import {
@@ -30,6 +30,19 @@ const SUGGESTED_QUESTIONS = [
   "Which storage unit needs attention right now?",
   "Summarize the last seven days of readings (distinguishing simulated vs manual).",
 ];
+
+const renderFormattedMessage = (text: string) => {
+  const parts = text.split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, idx) =>
+    part.startsWith("**") && part.endsWith("**") && part.length > 4 ? (
+      <strong key={idx} className="font-semibold">
+        {part.slice(2, -2)}
+      </strong>
+    ) : (
+      <React.Fragment key={idx}>{part}</React.Fragment>
+    )
+  );
+};
 
 export default function AssistantPage() {
   const { accessToken, loading: authLoading } = useAuthProfile();
@@ -100,34 +113,25 @@ export default function AssistantPage() {
   };
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
+    <div className="mx-auto max-w-4xl space-y-5">
         <div>
-          <h2 className="text-xl font-bold text-[#143326]">
-            GrainGuard AI Assistant
+          <h2 className="font-display text-xl font-bold tracking-tight text-[#143326]">
+            GrainGuard Advisor
           </h2>
-          <p className="text-xs text-[#5b6660]">
-            Grounded exclusively in your authorized storage readings, ML risk assessments, and alerts
+          <p className="text-xs text-[#56615b]">
+            Ask questions about your storage units, grain moisture trends, risk assessments, and active alerts
           </p>
         </div>
 
-        <div className="flex items-start gap-2.5 rounded-xl border border-[#b7e4c7] bg-[#e9f5ee] p-3.5 text-xs text-[#143326]">
-          <Info className="mt-0.5 h-4 w-4 shrink-0" />
-          <p>
-            All LLM calls run securely on the FastAPI backend. The assistant only sees data
-            you are authorized to access, distinguishes <code>simulated</code> vs{" "}
-            <code>manual</code> measurements, and treats environmental indicators as guidance
-            rather than confirmed diagnoses.
-          </p>
-        </div>
-
-        <Card title="Context Scope (Optional)">
+        <Card title="Scope Filter (Optional)">
           <div className="grid gap-3 sm:grid-cols-2">
             <select
+              aria-label="Filter assistant context by storage unit"
               value={selectedUnitId}
               onChange={(e) => setSelectedUnitId(e.target.value)}
-              className="rounded-lg border border-[#e2e6df] bg-[#f7f8f5] px-3 py-2 text-xs"
+              className="min-h-[40px] rounded-lg border border-[#dfe4dc] bg-[#f6f7f3] px-3 py-2 text-xs"
             >
-              <option value="">All Authorized Storage Units</option>
+              <option value="">All Storage Units</option>
               {units.map((u) => (
                 <option key={u.id} value={u.id}>
                   {u.name}
@@ -135,11 +139,12 @@ export default function AssistantPage() {
               ))}
             </select>
             <select
+              aria-label="Filter assistant context by grain batch"
               value={selectedBatchId}
               onChange={(e) => setSelectedBatchId(e.target.value)}
-              className="rounded-lg border border-[#e2e6df] bg-[#f7f8f5] px-3 py-2 text-xs"
+              className="min-h-[40px] rounded-lg border border-[#dfe4dc] bg-[#f6f7f3] px-3 py-2 text-xs"
             >
-              <option value="">All Authorized Grain Batches</option>
+              <option value="">All Grain Batches</option>
               {batches.map((b) => (
                 <option key={b.id} value={b.id}>
                   {b.batch_code} ({b.grain_type})
@@ -177,28 +182,30 @@ export default function AssistantPage() {
               </div>
             </div>
           ) : (
-            <div className="mb-4 max-h-96 space-y-3 overflow-y-auto pr-1">
+            <div className="mb-4 max-h-[460px] space-y-3 overflow-y-auto pr-1">
               {messages.map((m, i) => (
                 <div
                   key={i}
-                  className={`rounded-xl p-3.5 text-xs ${
+                  className={`rounded-2xl p-3.5 text-xs sm:text-[13px] ${
                     m.role === "user"
-                      ? "ml-8 bg-[#143326] text-white"
-                      : "mr-8 border border-[#e2e6df] bg-[#f7f8f5] text-[#18221d]"
+                      ? "ml-4 bg-[#143326] text-white sm:ml-12"
+                      : "mr-4 border border-[#dfe4dc] bg-[#f6f7f3] text-[#151f1a] sm:mr-12"
                   }`}
                 >
-                  <p className="whitespace-pre-wrap leading-relaxed">{m.content}</p>
+                  <div className="whitespace-pre-wrap leading-relaxed">
+                    {m.role === "assistant" ? renderFormattedMessage(m.content) : m.content}
+                  </div>
                   {m.meta && (
-                    <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-[#e2e6df] pt-2 text-[10px] text-[#5b6660]">
+                    <div className="mt-2.5 flex flex-wrap items-center gap-2 border-t border-[#dfe4dc] pt-2 text-[11px] text-[#56615b]">
                       <StatusBadge
-                        label={m.meta.llm_configured ? `${m.meta.provider} (${m.meta.model})` : "DB Summary Mode"}
+                        label={m.meta.llm_configured ? "GrainGuard Advisor" : "Quick Summary"}
                         tone={m.meta.llm_configured ? "healthy" : "moderate"}
                       />
-                      <span>
-                        Context: {m.meta.context_summary.authorized_units} unit(s),{" "}
-                        {m.meta.context_summary.recent_readings_used} reading(s) [
-                        {m.meta.context_summary.simulated_readings_in_context} sim /{" "}
-                        {m.meta.context_summary.manual_readings_in_context} manual],{" "}
+                      <span className="tabular-nums">
+                        Based on {m.meta.context_summary.authorized_units} unit(s) ·{" "}
+                        {m.meta.context_summary.recent_readings_used} reading(s) (
+                        {m.meta.context_summary.simulated_readings_in_context} simulated,{" "}
+                        {m.meta.context_summary.manual_readings_in_context} manual) ·{" "}
                         {m.meta.context_summary.open_alerts_in_context} open alert(s)
                       </span>
                     </div>
@@ -213,19 +220,19 @@ export default function AssistantPage() {
               e.preventDefault();
               void askQuestion(input);
             }}
-            className="mt-3 flex gap-2"
+            className="mt-3 flex flex-col gap-2 sm:flex-row"
           >
             <input
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask about your grain batches, alerts, moisture, or inspection steps..."
-              className="flex-1 rounded-lg border border-[#e2e6df] bg-[#f7f8f5] px-3 py-2 text-sm outline-hidden focus:border-[#2d6a4f] focus:bg-white"
+              className="min-h-[44px] flex-1 rounded-xl border border-[#dfe4dc] bg-[#f6f7f3] px-3.5 py-2 text-base outline-hidden focus:border-[#2d6a4f] focus:bg-white sm:min-h-[40px] sm:text-sm"
             />
             <button
               type="submit"
               disabled={sending || !input.trim()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#1b4332] px-4 py-2 text-xs font-semibold text-white hover:bg-[#143326] disabled:opacity-50"
+              className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl bg-[#1b4332] px-5 py-2 text-xs font-semibold text-white hover:bg-[#143326] disabled:opacity-50 sm:min-h-[40px]"
             >
               {sending ? (
                 <Loader2 className="h-4 w-4 animate-spin" />

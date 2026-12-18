@@ -310,10 +310,65 @@ export default function GrainBatchesPage() {
           </Card>
         ) : (
           <Card title="Registered Grain Batches" subtitle={`${batches.length} total batch(es)`}>
-            <div className="overflow-x-auto">
+            <div className="space-y-3 md:hidden">
+              {batches.map((b) => (
+                <div
+                  key={b.id}
+                  className="rounded-xl border border-[#dfe4dc] bg-[#f6f7f3] p-3.5 text-xs space-y-2.5"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <Link
+                        href={`/dashboard/batches/${b.id}`}
+                        className="inline-flex items-center gap-1.5 font-semibold text-[#1b4332] hover:underline"
+                      >
+                        <Boxes className="h-3.5 w-3.5" />
+                        {b.batch_code}
+                      </Link>
+                      <p className="mt-0.5 text-[11px] text-[#56615b]">
+                        {b.storage_unit_name || "—"} · <span className="capitalize">{b.grain_type}</span>
+                        {b.variety ? ` (${b.variety})` : ""}
+                      </p>
+                    </div>
+                    {b.risk_thresholds?.safe_moisture_max_pct != null && (
+                      <StatusBadge
+                        label={`Safe ≤ ${b.risk_thresholds.safe_moisture_max_pct}%`}
+                        tone="healthy"
+                      />
+                    )}
+                  </div>
+                  <div className="grid grid-cols-2 gap-2 tabular-nums text-[#56615b]">
+                    <div>
+                      <span className="block text-[10px]">Quantity</span>
+                      <span className="font-semibold text-[#151f1a]">{b.quantity_kg.toLocaleString()} kg</span>
+                    </div>
+                    <div>
+                      <span className="block text-[10px]">Initial Moisture</span>
+                      <span className="font-semibold text-[#151f1a]">
+                        {b.initial_moisture_pct != null ? `${b.initial_moisture_pct}%` : "—"}
+                      </span>
+                    </div>
+                  </div>
+                  <select
+                    aria-label={`Batch status for ${b.batch_code}`}
+                    value={b.status}
+                    onChange={(e) =>
+                      void handleStatusChange(b.id, e.target.value as BatchStatus)
+                    }
+                    className="min-h-[38px] w-full rounded-lg border border-[#dfe4dc] bg-white px-2.5 py-1.5 text-xs font-medium"
+                  >
+                    <option value="active">active</option>
+                    <option value="quarantined">quarantined</option>
+                    <option value="dispatched">dispatched</option>
+                    <option value="archived">archived</option>
+                  </select>
+                </div>
+              ))}
+            </div>
+            <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="border-b border-[#e2e6df] text-[#5b6660]">
+                  <tr className="border-b border-[#dfe4dc] text-[#56615b]">
                     <th className="py-2 pr-3 font-medium">Batch Code</th>
                     <th className="py-2 pr-3 font-medium">Storage Unit</th>
                     <th className="py-2 pr-3 font-medium">Grain</th>
@@ -323,9 +378,9 @@ export default function GrainBatchesPage() {
                     <th className="py-2 font-medium">Status</th>
                   </tr>
                 </thead>
-                <tbody>
+                <tbody className="tabular-nums">
                   {batches.map((b) => (
-                    <tr key={b.id} className="border-b border-[#e2e6df]/60">
+                    <tr key={b.id} className="border-b border-[#dfe4dc]/60">
                       <td className="py-3 pr-3 font-semibold text-[#1b4332]">
                         <Link
                           href={`/dashboard/batches/${b.id}`}
@@ -356,11 +411,12 @@ export default function GrainBatchesPage() {
                       </td>
                       <td className="py-3">
                         <select
+                          aria-label={`Batch status for ${b.batch_code}`}
                           value={b.status}
                           onChange={(e) =>
                             void handleStatusChange(b.id, e.target.value as BatchStatus)
                           }
-                          className="rounded border border-[#e2e6df] bg-[#f7f8f5] px-2 py-1 text-xs"
+                          className="rounded-lg border border-[#dfe4dc] bg-[#f6f7f3] px-2 py-1 text-xs"
                         >
                           <option value="active">active</option>
                           <option value="quarantined">quarantined</option>

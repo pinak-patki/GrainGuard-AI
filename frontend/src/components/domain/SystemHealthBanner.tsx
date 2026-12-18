@@ -55,7 +55,7 @@ export function SystemHealthBanner() {
                 `${health.service} v${health.version} (${health.environment}) — Supabase URL ${
                   health.supabase.url_configured ? "configured" : "pending"
                 }, Service Role ${
-                  health.supabase.service_role_configured ? "configured" : "pending (Phase 2)"
+                  health.supabase.service_role_configured ? "configured" : "pending"
                 }`}
               {!loading && error && `Could not reach FastAPI backend: ${error}`}
             </p>

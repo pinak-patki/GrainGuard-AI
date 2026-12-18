@@ -16,8 +16,8 @@ import type { DashboardTrendPoint } from "@/types/domain";
 export function EnvironmentalTrendsChart({ data }: { data: DashboardTrendPoint[] }) {
   if (data.length === 0) {
     return (
-      <div className="flex h-64 items-center justify-center rounded-lg border border-dashed border-[#e2e6df] bg-[#f7f8f5] text-sm text-[#5b6660]">
-        No environmental readings recorded yet. Sensor & simulator trends will appear here once Phase 4 readings arrive.
+      <div className="flex h-64 items-center justify-center rounded-xl border border-dashed border-[#dfe4dc] bg-[#f6f7f3] px-4 text-center text-sm text-[#56615b]">
+        No environmental readings recorded yet. Start a monitoring session or record a manual probe check to plot temperature, moisture, and humidity trends.
       </div>
     );
   }
@@ -33,15 +33,15 @@ export function EnvironmentalTrendsChart({ data }: { data: DashboardTrendPoint[]
   return (
     <div className="h-72 w-full min-w-0">
       <ResponsiveContainer width="100%" height={288} minWidth={0}>
-        <LineChart data={formatted} margin={{ top: 8, right: 16, left: -12, bottom: 0 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#e2e6df" />
-          <XAxis dataKey="timeLabel" tick={{ fontSize: 11, fill: "#5b6660" }} />
-          <YAxis tick={{ fontSize: 11, fill: "#5b6660" }} />
+        <LineChart data={formatted} margin={{ top: 8, right: 12, left: -12, bottom: 0 }}>
+          <CartesianGrid strokeDasharray="3 3" stroke="#dfe4dc" />
+          <XAxis dataKey="timeLabel" tick={{ fontSize: 11, fill: "#56615b" }} />
+          <YAxis tick={{ fontSize: 11, fill: "#56615b" }} />
           <Tooltip
             contentStyle={{
               backgroundColor: "#ffffff",
-              borderColor: "#e2e6df",
-              borderRadius: "8px",
+              borderColor: "#dfe4dc",
+              borderRadius: "10px",
               fontSize: "12px",
             }}
           />

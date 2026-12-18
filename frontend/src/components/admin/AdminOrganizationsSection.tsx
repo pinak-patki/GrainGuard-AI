@@ -201,75 +201,145 @@ export function AdminOrganizationsSection({
         action={<Building2 className="h-4 w-4 text-[#2d6a4f]" />}
       >
         {organizations.length === 0 ? (
-          <p className="text-sm text-[#5b6660]">No organizations registered yet.</p>
+          <p className="text-sm text-[#56615b]">No organizations registered yet.</p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-[#e2e6df] text-[#5b6660]">
-                  <th className="py-2 pr-3">Name</th>
-                  <th className="py-2 pr-3">Region</th>
-                  <th className="py-2 pr-3">Contact Email</th>
-                  <th className="py-2 pr-3">Users</th>
-                  <th className="py-2 pr-3">Units</th>
-                  <th className="py-2 pr-3">Batches</th>
-                  <th className="py-2 pr-3">Status</th>
-                  <th className="py-2">Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {organizations.map((org) => {
-                  const oid = String(org.id);
-                  const active = Boolean(org.is_active);
-                  return (
-                    <tr key={oid} className="border-b border-[#e2e6df]/60">
-                      <td className="py-2.5 pr-3 font-semibold text-[#143326]">
-                        {String(org.name)}
-                      </td>
-                      <td className="py-2.5 pr-3">{String(org.region || "—")}</td>
-                      <td className="py-2.5 pr-3">{String(org.contact_email || "—")}</td>
-                      <td className="py-2.5 pr-3">{String(org.user_count ?? 0)}</td>
-                      <td className="py-2.5 pr-3">{String(org.storage_unit_count ?? 0)}</td>
-                      <td className="py-2.5 pr-3">{String(org.grain_batch_count ?? 0)}</td>
-                      <td className="py-2.5 pr-3">
-                        <StatusBadge
-                          label={active ? "active" : "inactive"}
-                          tone={active ? "healthy" : "critical"}
-                        />
-                      </td>
-                      <td className="py-2.5">
-                        <div className="flex flex-wrap gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => void handleInspect(oid)}
-                            className="inline-flex items-center gap-1 rounded border border-[#e2e6df] bg-white px-2 py-1 hover:bg-[#e9f5ee]"
-                          >
-                            <Eye className="h-3 w-3" />
-                            Inspect
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => startEdit(org)}
-                            className="inline-flex items-center gap-1 rounded border border-[#e2e6df] bg-white px-2 py-1 hover:bg-[#e9f5ee]"
-                          >
-                            <Pencil className="h-3 w-3" />
-                            Edit
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => setConfirmToggle(org)}
-                            className="rounded border border-[#e2e6df] bg-white px-2 py-1 hover:bg-amber-50"
-                          >
-                            {active ? "Deactivate" : "Activate"}
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+          <>
+            <div className="space-y-3 md:hidden">
+              {organizations.map((org) => {
+                const oid = String(org.id);
+                const active = Boolean(org.is_active);
+                return (
+                  <div
+                    key={oid}
+                    className="rounded-xl border border-[#dfe4dc] bg-[#f6f7f3] p-3.5 text-xs space-y-2.5"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-[#143326]">{String(org.name)}</p>
+                        <p className="truncate text-[11px] text-[#56615b]">
+                          {String(org.region || "—")} · {String(org.contact_email || "—")}
+                        </p>
+                      </div>
+                      <StatusBadge
+                        label={active ? "active" : "inactive"}
+                        tone={active ? "healthy" : "critical"}
+                      />
+                    </div>
+                    <div className="grid grid-cols-3 gap-2 tabular-nums text-[#56615b]">
+                      <div>
+                        <span className="block text-[10px]">Users</span>
+                        <span className="font-semibold text-[#151f1a]">{String(org.user_count ?? 0)}</span>
+                      </div>
+                      <div>
+                        <span className="block text-[10px]">Units</span>
+                        <span className="font-semibold text-[#151f1a]">
+                          {String(org.storage_unit_count ?? 0)}
+                        </span>
+                      </div>
+                      <div>
+                        <span className="block text-[10px]">Batches</span>
+                        <span className="font-semibold text-[#151f1a]">
+                          {String(org.grain_batch_count ?? 0)}
+                        </span>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => void handleInspect(oid)}
+                        className="inline-flex min-h-[36px] flex-1 items-center justify-center gap-1 rounded-lg border border-[#dfe4dc] bg-white px-2.5 py-1.5 font-medium hover:bg-[#e7f3ec]"
+                      >
+                        <Eye className="h-3.5 w-3.5" />
+                        Inspect
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => startEdit(org)}
+                        className="inline-flex min-h-[36px] flex-1 items-center justify-center gap-1 rounded-lg border border-[#dfe4dc] bg-white px-2.5 py-1.5 font-medium hover:bg-[#e7f3ec]"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmToggle(org)}
+                        className="min-h-[36px] flex-1 rounded-lg border border-[#dfe4dc] bg-white px-2.5 py-1.5 font-medium hover:bg-amber-50"
+                      >
+                        {active ? "Deactivate" : "Activate"}
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full text-left text-xs">
+                <thead>
+                  <tr className="border-b border-[#dfe4dc] text-[#56615b]">
+                    <th className="py-2 pr-3">Name</th>
+                    <th className="py-2 pr-3">Region</th>
+                    <th className="py-2 pr-3">Contact Email</th>
+                    <th className="py-2 pr-3">Users</th>
+                    <th className="py-2 pr-3">Units</th>
+                    <th className="py-2 pr-3">Batches</th>
+                    <th className="py-2 pr-3">Status</th>
+                    <th className="py-2">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="tabular-nums">
+                  {organizations.map((org) => {
+                    const oid = String(org.id);
+                    const active = Boolean(org.is_active);
+                    return (
+                      <tr key={oid} className="border-b border-[#dfe4dc]/60">
+                        <td className="py-2.5 pr-3 font-semibold text-[#143326]">
+                          {String(org.name)}
+                        </td>
+                        <td className="py-2.5 pr-3">{String(org.region || "—")}</td>
+                        <td className="py-2.5 pr-3">{String(org.contact_email || "—")}</td>
+                        <td className="py-2.5 pr-3">{String(org.user_count ?? 0)}</td>
+                        <td className="py-2.5 pr-3">{String(org.storage_unit_count ?? 0)}</td>
+                        <td className="py-2.5 pr-3">{String(org.grain_batch_count ?? 0)}</td>
+                        <td className="py-2.5 pr-3">
+                          <StatusBadge
+                            label={active ? "active" : "inactive"}
+                            tone={active ? "healthy" : "critical"}
+                          />
+                        </td>
+                        <td className="py-2.5">
+                          <div className="flex flex-wrap gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => void handleInspect(oid)}
+                              className="inline-flex items-center gap-1 rounded border border-[#dfe4dc] bg-white px-2 py-1 hover:bg-[#e7f3ec]"
+                            >
+                              <Eye className="h-3 w-3" />
+                              Inspect
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => startEdit(org)}
+                              className="inline-flex items-center gap-1 rounded border border-[#dfe4dc] bg-white px-2 py-1 hover:bg-[#e7f3ec]"
+                            >
+                              <Pencil className="h-3 w-3" />
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmToggle(org)}
+                              className="rounded border border-[#dfe4dc] bg-white px-2 py-1 hover:bg-amber-50"
+                            >
+                              {active ? "Deactivate" : "Activate"}
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </Card>
 

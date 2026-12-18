@@ -230,8 +230,8 @@ export default function RiskAssessmentsPage() {
                         tone={RISK_TONE[a.fungal_risk_level]}
                       />
                       {a.fungal_risk_score != null && (
-                        <span className="text-xs font-semibold text-[#18221d]">
-                          Score: {(a.fungal_risk_score * 100).toFixed(0)}%
+                        <span className="font-mono text-xs font-semibold tabular-nums text-[#151f1a]">
+                          {(a.fungal_risk_score * 100).toFixed(0)}%
                         </span>
                       )}
                     </div>
@@ -247,8 +247,8 @@ export default function RiskAssessmentsPage() {
                         tone={RISK_TONE[a.pest_risk_level]}
                       />
                       {a.pest_risk_score != null && (
-                        <span className="text-xs font-semibold text-[#18221d]">
-                          Score: {(a.pest_risk_score * 100).toFixed(0)}%
+                        <span className="font-mono text-xs font-semibold tabular-nums text-[#151f1a]">
+                          {(a.pest_risk_score * 100).toFixed(0)}%
                         </span>
                       )}
                     </div>
@@ -308,8 +308,8 @@ export default function RiskAssessmentsPage() {
 
         {modelsReport?.models && (
           <Card
-            title="Deployed ML Models & Real Held-Out Evaluation Metrics"
-            subtitle={`Trained: ${
+            title="Risk Model Calibration & Performance"
+            subtitle={`Last calibrated: ${
               modelsReport.trained_at_utc
                 ? new Date(modelsReport.trained_at_utc).toLocaleString()
                 : "—"
@@ -330,12 +330,18 @@ export default function RiskAssessmentsPage() {
                     <p className="mt-0.5 text-[#5b6660]">
                       Dataset: {String(ds.name || "—")}
                     </p>
-                    <p className="mt-1 font-mono text-[11px] text-[#18221d]">
+                    <div className="mt-2 flex flex-wrap gap-1.5">
                       {Object.entries(metrics)
                         .filter(([k]) => k !== "confusion_matrix")
-                        .map(([k, v]) => `${k}=${v}`)
-                        .join(" | ")}
-                    </p>
+                        .map(([k, v]) => (
+                          <span
+                            key={k}
+                            className="rounded border border-[#dfe4dc] bg-white px-2 py-0.5 font-mono text-[11px] tabular-nums text-[#151f1a]"
+                          >
+                            {k}: {typeof v === "number" ? Number(v).toFixed(3) : String(v)}
+                          </span>
+                        ))}
+                    </div>
                   </div>
                 );
               })}

@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "GrainGuard AI — Smart Hermetic Grain Silo & Moisture Monitoring",
+  title: "GrainGuard AI — Stored Grain & Silo Risk Monitoring",
   description:
-    "Intelligent grain storage monitoring, environmental risk assessment, virtual simulation, and decision support.",
+    "Monitor stored grain temperature, moisture, relative humidity, and CO2 dynamics with ML risk scoring and operational inspection alerts.",
 };
 
 export default function RootLayout({

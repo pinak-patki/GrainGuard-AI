@@ -405,23 +405,25 @@ export default function StorageUnitsPage() {
                       Details ({unit.active_batches_count} batches)
                     </Link>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1.5">
                       <button
                         type="button"
                         onClick={() => startEdit(unit)}
                         title="Edit storage unit"
-                        className="rounded p-1 hover:bg-[#e9f5ee] hover:text-[#143326]"
+                        aria-label={`Edit ${unit.name}`}
+                        className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border border-transparent p-2 hover:border-[#badec8] hover:bg-[#e7f3ec] hover:text-[#143326]"
                       >
-                        <Edit3 className="h-3.5 w-3.5" />
+                        <Edit3 className="h-4 w-4" />
                       </button>
                       {unit.status !== "archived" && (
                         <button
                           type="button"
                           onClick={() => void handleArchive(unit)}
                           title="Archive storage unit"
-                          className="rounded p-1 hover:bg-amber-50 hover:text-amber-700"
+                          aria-label={`Archive ${unit.name}`}
+                          className="flex min-h-[36px] min-w-[36px] items-center justify-center rounded-lg border border-transparent p-2 hover:border-amber-200 hover:bg-amber-50 hover:text-amber-700"
                         >
-                          <Archive className="h-3.5 w-3.5" />
+                          <Archive className="h-4 w-4" />
                         </button>
                       )}
                     </div>
